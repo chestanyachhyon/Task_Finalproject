@@ -24,4 +24,33 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
     List<Task> findDueDatesForUser(@Param("userId") Long userId,
                                    @Param("from") LocalDate from,
                                    @Param("to") LocalDate to);
+
+    @Query("""
+        select t from Task t
+        join fetch t.project p
+        join fetch t.reporter
+        left join fetch t.assignee
+        where t.dueDate is not null
+        and t.dueDate < :today
+        and t.status <> :doneStatus
+        and (t.lastDelayNotifiedOn is null or t.lastDelayNotifiedOn < :notifyDay)
+        """)
+    List<Task> findOverdueNotDone(@Param("today") LocalDate today,
+                                  @Param("notifyDay") LocalDate notifyDay,
+                                  @Param("doneStatus") Task.Status doneStatus);
+
+    @Query("""
+        select t from Task t
+        join fetch t.project p
+        join fetch t.reporter
+        left join fetch t.assignee
+        where t.dueDate is not null
+        and t.dueDate >= :today and t.dueDate <= :tomorrow
+        and t.status <> :doneStatus
+        and (t.lastDelayNotifiedOn is null or t.lastDelayNotifiedOn < :notifyDay)
+        """)
+    List<Task> findDueSoonNotDone(@Param("today") LocalDate today,
+                                  @Param("tomorrow") LocalDate tomorrow,
+                                  @Param("notifyDay") LocalDate notifyDay,
+                                  @Param("doneStatus") Task.Status doneStatus);
 }

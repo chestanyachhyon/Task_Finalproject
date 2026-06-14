@@ -32,6 +32,8 @@ public class PostgresSchemaFixRunner implements ApplicationRunner {
                     'TASK_UPDATED',
                     'TASK_COMMENT',
                     'TASK_DUE_SOON',
+                    'TASK_OVERDUE',
+                    'SRS_TICKETS_CREATED',
                     'PROJECT_INVITE',
                     'PROJECT_CHAT',
                     'PERSONAL_REMINDER',

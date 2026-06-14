@@ -5,6 +5,7 @@ import KanbanBoard from '../components/KanbanBoard'
 import TaskModal from '../components/TaskModal'
 import TaskCharts, { projectPriorityCounts, projectStatusCounts } from '../components/TaskCharts'
 import ProjectChat from '../components/ProjectChat'
+import SrsTicketImport from '../components/SrsTicketImport'
 import toast from 'react-hot-toast'
 
 export default function ProjectDetail() {
@@ -121,6 +122,8 @@ export default function ProjectDetail() {
           Registered users are added instantly. New emails are saved as pending invites until they sign up.
         </p>
       </div>
+
+      <SrsTicketImport projectId={id} onImported={load} />
 
       <TaskCharts
         title="Task overview"

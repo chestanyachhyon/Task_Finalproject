@@ -60,6 +60,10 @@ public class Task {
     @Column(name = "updated_at")
     private Instant updatedAt;
 
+    /** Last calendar day a delay/due-soon alert was sent (avoids duplicate pings). */
+    @Column(name = "last_delay_notified_on")
+    private LocalDate lastDelayNotifiedOn;
+
     @PrePersist void onCreate() {
         Instant now = Instant.now();
         if (createdAt == null) createdAt = now;

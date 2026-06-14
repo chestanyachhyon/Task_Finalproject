@@ -4,7 +4,8 @@ import Login from './pages/Login'
 import Dashboard from './pages/Dashboard'
 import Projects from './pages/Projects'
 import ProjectDetail from './pages/ProjectDetail'
-import PersonalTasks from './pages/PersonalTasks'
+import PersonalPinGate from './components/PersonalPinGate'
+import Calendar from './pages/Calendar'
 import Notifications from './pages/Notifications'
 import Profile from './pages/Profile'
 import Layout from './components/Layout'
@@ -24,7 +25,8 @@ export default function App() {
         <Route path="/" element={<Dashboard />} />
         <Route path="/projects" element={<Projects />} />
         <Route path="/projects/:id" element={<ProjectDetail />} />
-        <Route path="/personal" element={<PersonalTasks />} />
+        <Route path="/personal" element={<PersonalPinGate />} />
+        <Route path="/calendar" element={<Calendar />} />
         <Route path="/notifications" element={<Notifications />} />
         <Route path="/profile" element={<Profile />} />
       </Route>

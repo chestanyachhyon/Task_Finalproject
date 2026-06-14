@@ -24,11 +24,14 @@ export default function TaskModal({ task, projectId, onClose, onSaved }) {
   async function save(e) {
     e?.preventDefault()
     try {
+      const payload = { ...form }
+      if (!payload.dueDate) delete payload.dueDate
+      if (!payload.labels) delete payload.labels
       if (isNew) {
-        await api.post(`/projects/${projectId}/tasks`, form)
+        await api.post(`/projects/${projectId}/tasks`, payload)
         toast.success('Task created')
       } else {
-        await api.put(`/tasks/${task.id}`, form)
+        await api.put(`/tasks/${task.id}`, payload)
         toast.success('Task updated')
       }
       onSaved?.(); onClose?.()

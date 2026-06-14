@@ -10,7 +10,7 @@ const CATEGORY_COLORS = {
   OTHER: 'bg-slate-100 text-slate-700',
 }
 
-export default function PersonalTasks() {
+export default function PersonalTasks({ onLock, onChangePin }) {
   const [items, setItems] = useState([])
   const [filter, setFilter] = useState('ALL')
   const [form, setForm] = useState({
@@ -51,7 +51,21 @@ export default function PersonalTasks() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">Personal Tasks & Hobbies</h1>
+      <div className="flex flex-wrap justify-between items-center gap-3">
+        <h1 className="text-2xl font-bold">Personal Tasks & Hobbies</h1>
+        <div className="flex gap-2">
+          {onChangePin && (
+            <button type="button" onClick={onChangePin} className="btn-secondary text-sm">
+              Change PIN
+            </button>
+          )}
+          {onLock && (
+            <button type="button" onClick={onLock} className="btn-secondary text-sm">
+              🔒 Lock
+            </button>
+          )}
+        </div>
+      </div>
 
       <form onSubmit={add} className="card grid grid-cols-1 md:grid-cols-6 gap-3 items-end">
         <div className="md:col-span-2">

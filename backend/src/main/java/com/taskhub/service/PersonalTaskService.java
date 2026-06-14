@@ -15,15 +15,22 @@ import java.util.List;
 public class PersonalTaskService {
 
     private final PersonalTaskRepository repo;
-    public PersonalTaskService(PersonalTaskRepository repo) { this.repo = repo; }
+    private final PersonalPinService pinService;
 
-    public List<PersonalTaskDto> list(User u) {
+    public PersonalTaskService(PersonalTaskRepository repo, PersonalPinService pinService) {
+        this.repo = repo;
+        this.pinService = pinService;
+    }
+
+    public List<PersonalTaskDto> list(User u, String pin) {
+        pinService.requirePin(u, pin);
         return repo.findByOwnerIdOrderByCreatedAtDesc(u.getId())
                 .stream().map(PersonalTaskDto::of).toList();
     }
 
     @Transactional
-    public PersonalTaskDto create(User u, CreatePersonalTaskRequest req) {
+    public PersonalTaskDto create(User u, String pin, CreatePersonalTaskRequest req) {
+        pinService.requirePin(u, pin);
         PersonalTask t = repo.save(PersonalTask.builder()
                 .owner(u).title(req.title()).notes(req.notes())
                 .category(req.category() == null ? PersonalTask.Category.OTHER : req.category())
@@ -36,7 +43,8 @@ public class PersonalTaskService {
     }
 
     @Transactional
-    public PersonalTaskDto update(User u, Long id, UpdatePersonalTaskRequest req) {
+    public PersonalTaskDto update(User u, String pin, Long id, UpdatePersonalTaskRequest req) {
+        pinService.requirePin(u, pin);
         PersonalTask t = getOwn(u, id);
         if (req.title() != null) t.setTitle(req.title());
         if (req.notes() != null) t.setNotes(req.notes());
@@ -49,7 +57,8 @@ public class PersonalTaskService {
     }
 
     @Transactional
-    public void delete(User u, Long id) {
+    public void delete(User u, String pin, Long id) {
+        pinService.requirePin(u, pin);
         repo.delete(getOwn(u, id));
     }
 

@@ -63,7 +63,7 @@ export default function Login() {
           <div className="flex-1 h-px bg-slate-200" />
         </div>
 
-        <div className="flex justify-center"><GoogleLoginButton /></div>
+        <GoogleLoginButton />
 
         <p className="mt-6 text-center text-sm text-slate-600">
           {mode === 'login' ? "Don't have an account?" : 'Already have one?'}{' '}

@@ -20,18 +20,30 @@ public class PersonalTaskController {
     }
 
     @GetMapping
-    public List<PersonalTaskDto> list() { return svc.list(current.get()); }
+    public List<PersonalTaskDto> list(
+            @RequestHeader(value = "X-Personal-Pin", required = false) String pin) {
+        return svc.list(current.get(), pin);
+    }
 
     @PostMapping
-    public PersonalTaskDto create(@Valid @RequestBody CreatePersonalTaskRequest req) {
-        return svc.create(current.get(), req);
+    public PersonalTaskDto create(
+            @RequestHeader(value = "X-Personal-Pin", required = false) String pin,
+            @Valid @RequestBody CreatePersonalTaskRequest req) {
+        return svc.create(current.get(), pin, req);
     }
 
     @PutMapping("/{id}")
-    public PersonalTaskDto update(@PathVariable Long id, @RequestBody UpdatePersonalTaskRequest req) {
-        return svc.update(current.get(), id, req);
+    public PersonalTaskDto update(
+            @PathVariable Long id,
+            @RequestHeader(value = "X-Personal-Pin", required = false) String pin,
+            @RequestBody UpdatePersonalTaskRequest req) {
+        return svc.update(current.get(), pin, id, req);
     }
 
     @DeleteMapping("/{id}")
-    public void delete(@PathVariable Long id) { svc.delete(current.get(), id); }
+    public void delete(
+            @PathVariable Long id,
+            @RequestHeader(value = "X-Personal-Pin", required = false) String pin) {
+        svc.delete(current.get(), pin, id);
+    }
 }

@@ -8,7 +8,11 @@ export default function Projects() {
   const [showCreate, setShowCreate] = useState(false)
   const [form, setForm] = useState({ key: '', name: '', description: '' })
 
-  function load() { api.get('/projects').then(r => setProjects(r.data)) }
+  function load() {
+    api.get('/projects')
+      .then(r => setProjects(r.data))
+      .catch(e => toast.error(e.response?.data?.message || 'Could not load projects'))
+  }
   useEffect(load, [])
 
   async function create(e) {
@@ -31,11 +35,12 @@ export default function Projects() {
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {projects.map(p => (
-          <Link key={p.id} to={`/projects/${p.id}`} className="card hover:shadow-md">
+          <Link key={p.id} to={`/projects/${p.id}`} className="card hover:shadow-md block">
             <div className="text-xs text-slate-500 font-mono">{p.key}</div>
             <div className="text-lg font-semibold">{p.name}</div>
             {p.description && <div className="text-sm text-slate-600 mt-1">{p.description}</div>}
             <div className="text-xs text-slate-400 mt-2">Owner: {p.ownerName}</div>
+            <div className="text-xs text-brand-600 mt-2">Open project → invite team members</div>
           </Link>
         ))}
         {projects.length === 0 && <div className="text-slate-500">No projects yet.</div>}

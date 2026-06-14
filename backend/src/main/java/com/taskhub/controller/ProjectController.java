@@ -42,4 +42,9 @@ public class ProjectController {
     public void addMember(@PathVariable Long id, @Valid @RequestBody AddMemberRequest req) {
         projects.addMember(current.get(), id, req);
     }
+
+    @GetMapping("/{id}/members")
+    public ProjectMembersDto listMembers(@PathVariable Long id) {
+        return projects.listMembers(current.get(), id);
+    }
 }

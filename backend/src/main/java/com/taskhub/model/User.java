@@ -28,6 +28,10 @@ public class User {
     @Column(name = "avatar_url", length = 1024)
     private String avatarUrl;
 
+    /** Bcrypt hash of 4–6 digit PIN protecting personal tasks. */
+    @Column(name = "personal_pin_hash")
+    private String personalPinHash;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 16)
     @Builder.Default

@@ -28,6 +28,7 @@ public class TaskService {
         this.projectService = projectService; this.notifications = notifications;
     }
 
+    @Transactional(readOnly = true)
     public List<TaskDto> listByProject(User u, Long projectId) {
         Project p = projectService.getOrThrow(projectId);
         projectService.requireMember(u, p);

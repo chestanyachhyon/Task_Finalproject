@@ -7,6 +7,10 @@ const api = axios.create({ baseURL })
 api.interceptors.request.use((cfg) => {
   const token = localStorage.getItem('th_token')
   if (token) cfg.headers.Authorization = `Bearer ${token}`
+  const pin = sessionStorage.getItem('th_personal_pin')
+  if (pin && (cfg.url?.includes('/personal-tasks') || cfg.url?.includes('/calendar'))) {
+    cfg.headers['X-Personal-Pin'] = pin
+  }
   return cfg
 })
 

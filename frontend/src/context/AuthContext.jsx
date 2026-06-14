@@ -40,6 +40,7 @@ export function AuthProvider({ children }) {
   function logout() {
     localStorage.removeItem('th_token')
     localStorage.removeItem('th_user')
+    sessionStorage.removeItem('th_personal_pin')
     setUser(null)
   }
 

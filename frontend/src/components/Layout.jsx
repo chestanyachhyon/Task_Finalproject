@@ -22,6 +22,7 @@ export default function Layout() {
           <NavLink to="/"             className={linkCls} end>Dashboard</NavLink>
           <NavLink to="/projects"     className={linkCls}>Projects</NavLink>
           <NavLink to="/personal"     className={linkCls}>Personal Tasks</NavLink>
+          <NavLink to="/calendar"     className={linkCls}>Calendar</NavLink>
           <NavLink to="/notifications"className={linkCls}>Notifications</NavLink>
           <NavLink to="/profile"      className={linkCls}>Profile</NavLink>
         </nav>

@@ -27,19 +27,27 @@ public class GoogleOAuthService {
 
     @PostConstruct
     void init() {
-        if (clientId == null || clientId.isBlank()) return;
-        this.verifier = new GoogleIdTokenVerifier.Builder(new NetHttpTransport(), new GsonFactory())
-                .setAudience(Collections.singletonList(clientId))
-                .build();
+        verifier();
+    }
+
+    private GoogleIdTokenVerifier verifier() {
+        if (clientId == null || clientId.isBlank()) return null;
+        if (this.verifier == null) {
+            this.verifier = new GoogleIdTokenVerifier.Builder(new NetHttpTransport(), new GsonFactory())
+                    .setAudience(Collections.singletonList(clientId.trim()))
+                    .build();
+        }
+        return this.verifier;
     }
 
     public User verifyAndUpsert(String idTokenStr) {
-        if (verifier == null) {
+        GoogleIdTokenVerifier v = verifier();
+        if (v == null) {
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE,
                     "Google login is not configured (GOOGLE_CLIENT_ID missing)");
         }
         try {
-            GoogleIdToken idToken = verifier.verify(idTokenStr);
+            GoogleIdToken idToken = v.verify(idTokenStr);
             if (idToken == null) {
                 throw new ApiException(HttpStatus.UNAUTHORIZED, "Invalid Google ID token");
             }

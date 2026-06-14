@@ -30,7 +30,7 @@ export default function GoogleLoginButton() {
           }
           try {
             await googleLogin(resp.credential)
-            nav('/')
+            nav('/dashboard')
           } catch (e) {
             toast.error(e.response?.data?.message || 'Google login failed')
           }

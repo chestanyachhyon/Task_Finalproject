@@ -36,7 +36,7 @@ app:
     secret: ${JWT_SECRET:change-me-please-use-a-very-long-random-string-for-production-use-only-xxxxxxxxxxxxxxxx}
     expiration-ms: ${JWT_EXPIRATION_MS:86400000}
   google:
-    client-id: ${GOOGLE_CLIENT_ID:}
+    client-id: ${GOOGLE_CLIENT_ID:20958328111-u9onrkv3v0d0sm0gt28kueo8g59j4dcl.apps.googleusercontent.com}
   cors:
     allowed-origins: ${CORS_ORIGINS:http://localhost:5173,http://localhost:3000}
   frontend-url: ${FRONTEND_URL:http://localhost:5173}

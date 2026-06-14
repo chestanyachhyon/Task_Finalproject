@@ -8,6 +8,7 @@ import com.taskhub.repository.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AuthService {
@@ -25,6 +26,7 @@ public class AuthService {
         this.google = google; this.inviteService = inviteService;
     }
 
+    @Transactional
     public AuthResponse register(RegisterRequest req) {
         if (users.existsByEmail(req.email())) {
             throw new ApiException(HttpStatus.CONFLICT, "Email already registered");
@@ -49,6 +51,7 @@ public class AuthService {
         return new AuthResponse(jwt.generateToken(u.getId(), u.getEmail()), UserDto.of(u));
     }
 
+    @Transactional
     public AuthResponse googleLogin(GoogleLoginRequest req) {
         User u = google.verifyAndUpsert(req.credential());
         inviteService.acceptPendingInvites(u);

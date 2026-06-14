@@ -19,7 +19,7 @@ export default function Layout() {
           <div className="text-xs text-slate-500">{user?.email}</div>
         </div>
         <nav className="flex-1 p-2 space-y-1">
-          <NavLink to="/"             className={linkCls} end>Dashboard</NavLink>
+          <NavLink to="/dashboard"     className={linkCls}>Dashboard</NavLink>
           <NavLink to="/projects"     className={linkCls}>Projects</NavLink>
           <NavLink to="/personal"     className={linkCls}>Personal Tasks</NavLink>
           <NavLink to="/calendar"     className={linkCls}>Calendar</NavLink>

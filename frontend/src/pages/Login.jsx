@@ -12,18 +12,22 @@ export default function Login() {
   const [password, setPassword] = useState('demo1234')
   const [name, setName] = useState('')
   const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
 
-  if (user) { nav('/'); return null }
+  if (user) { nav('/dashboard'); return null }
 
   async function submit(e) {
     e.preventDefault()
+    setError('')
     setBusy(true)
     try {
       if (mode === 'login') await login(email, password)
       else await register(email, password, name)
-      nav('/')
+      nav('/dashboard')
     } catch (e) {
-      toast.error(e.response?.data?.message || 'Auth failed')
+      const msg = e.response?.data?.message || 'Auth failed'
+      setError(msg)
+      toast.error(msg)
     } finally { setBusy(false) }
   }
 
@@ -34,8 +38,20 @@ export default function Login() {
         <p className="text-center text-slate-500 mb-6">
           {mode === 'login' ? 'Sign in to continue' : 'Create your account'}
         </p>
+        <p className="text-center -mt-4 mb-4">
+          <Link to="/" className="text-xs text-brand-600 hover:underline">← Back to home</Link>
+        </p>
 
-        <form onSubmit={submit} className="space-y-3">
+        <form onSubmit={submit} className="space-y-3" data-testid="login-form">
+          {error && (
+            <div
+              role="alert"
+              data-testid="login-error"
+              className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2"
+            >
+              {error}
+            </div>
+          )}
           {mode === 'register' && (
             <div>
               <label className="label">Name</label>
@@ -43,16 +59,31 @@ export default function Login() {
             </div>
           )}
           <div>
-            <label className="label">Email</label>
-            <input type="email" className="input" value={email}
-                   onChange={e => setEmail(e.target.value)} required />
+            <label className="label" htmlFor="email">Email</label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              className="input"
+              value={email}
+              onChange={e => { setEmail(e.target.value); setError('') }}
+              required
+            />
           </div>
           <div>
-            <label className="label">Password</label>
-            <input type="password" className="input" value={password}
-                   onChange={e => setPassword(e.target.value)} required minLength={6} />
+            <label className="label" htmlFor="password">Password</label>
+            <input
+              id="password"
+              name="password"
+              type="password"
+              className="input"
+              value={password}
+              onChange={e => { setPassword(e.target.value); setError('') }}
+              required
+              minLength={6}
+            />
           </div>
-          <button type="submit" disabled={busy} className="btn-primary w-full">
+          <button type="submit" disabled={busy} data-testid="login-submit" className="btn-primary w-full">
             {busy ? '…' : mode === 'login' ? 'Sign in' : 'Create account'}
           </button>
         </form>

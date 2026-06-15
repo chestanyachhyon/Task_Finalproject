@@ -7,7 +7,6 @@ import com.taskhub.model.ProjectMember;
 import com.taskhub.model.User;
 import com.taskhub.repository.ProjectMemberRepository;
 import com.taskhub.repository.ProjectRepository;
-import com.taskhub.repository.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,15 +19,11 @@ public class ProjectService {
 
     private final ProjectRepository projects;
     private final ProjectMemberRepository members;
-    private final UserRepository users;
-    private final NotificationService notifications;
     private final ProjectInviteService inviteService;
 
     public ProjectService(ProjectRepository projects, ProjectMemberRepository members,
-                          UserRepository users, NotificationService notifications,
                           ProjectInviteService inviteService) {
         this.projects = projects; this.members = members;
-        this.users = users; this.notifications = notifications;
         this.inviteService = inviteService;
     }
 
@@ -82,23 +77,29 @@ public class ProjectService {
     public void addMember(User actor, Long projectId, AddMemberRequest req) {
         Project p = getOrThrow(projectId);
         requireOwner(actor, p);
-        String email = req.email().trim().toLowerCase();
+        inviteService.inviteByEmail(p, actor, req.email());
+    }
 
-        var existing = users.findByEmailIgnoreCase(email);
-        if (existing.isPresent()) {
-            User invitee = existing.get();
-            if (members.existsByProjectIdAndUserId(projectId, invitee.getId())) return;
-            members.save(ProjectMember.builder().project(p).user(invitee)
-                    .role(ProjectMember.Role.MEMBER).build());
-            notifications.notify(invitee,
-                    com.taskhub.model.Notification.Type.PROJECT_INVITE,
-                    "Added to project " + p.getName(),
-                    actor.getName() + " added you to " + p.getName(),
-                    "/projects/" + p.getId());
-            return;
+    @Transactional
+    public void removeMember(User actor, Long projectId, Long userId) {
+        Project p = getOrThrow(projectId);
+        requireOwner(actor, p);
+        if (p.getOwner().getId().equals(userId)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Cannot remove the project owner");
         }
+        if (actor.getId().equals(userId)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Owner cannot remove themselves here");
+        }
+        ProjectMember member = members.findByProjectIdAndUserId(projectId, userId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Member not found"));
+        members.delete(member);
+    }
 
-        inviteService.inviteByEmail(p, actor, email);
+    @Transactional
+    public void revokeInvite(User actor, Long projectId, Long inviteId) {
+        Project p = getOrThrow(projectId);
+        requireOwner(actor, p);
+        inviteService.revokeInvite(actor, projectId, inviteId);
     }
 
     @Transactional(readOnly = true)
@@ -122,11 +123,14 @@ public class ProjectService {
                     m.getRole().name()));
         }
 
-        List<PendingInviteDto> pending = inviteService.listPendingForProject(projectId).stream()
-                .map(PendingInviteDto::of)
-                .toList();
+        List<PendingInviteDto> pending = List.of();
+        if (p.getOwner().getId().equals(u.getId())) {
+            pending = inviteService.listPendingForProject(projectId).stream()
+                    .map(PendingInviteDto::of)
+                    .toList();
+        }
 
-        return new ProjectMembersDto(memberDtos, pending);
+        return new ProjectMembersDto(memberDtos, pending, p.getOwner().getId().equals(u.getId()));
     }
 
     public void requireMember(User u, Project p) {

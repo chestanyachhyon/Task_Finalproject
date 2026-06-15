@@ -6,6 +6,8 @@ server:
 spring:
   application:
     name: taskhub-backend
+  config:
+    import: optional:file:./application-local.yml
 
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5433/taskhub}
@@ -30,6 +32,7 @@ spring:
     properties:
       mail.smtp.auth: true
       mail.smtp.starttls.enable: true
+      mail.smtp.starttls.required: true
 
 app:
   jwt:
@@ -42,6 +45,14 @@ app:
   frontend-url: ${FRONTEND_URL:http://localhost:5173}
   seed:
     enabled: ${SEED_ENABLED:true}
+  esewa:
+    form-url: ${ESEWA_FORM_URL:https://rc.esewa.com.np/api/epay/main/v2/form}
+    status-url: ${ESEWA_STATUS_URL:https://rc.esewa.com.np/api/epay/transaction/status/}
+    product-code: ${ESEWA_PRODUCT_CODE:EPAYTEST}
+    secret-key: '${ESEWA_SECRET_KEY:8gBm/:&EnhH.1/q}'
+    success-url: ${ESEWA_SUCCESS_URL:http://localhost:5173/payment/success}
+    failure-url: ${ESEWA_FAILURE_URL:http://localhost:5173/payment/failure}
+    demo-mode: ${ESEWA_DEMO_MODE:true}
 
 logging:
   level:

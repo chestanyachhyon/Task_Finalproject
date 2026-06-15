@@ -34,6 +34,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(a -> a
                 .requestMatchers(
                         "/api/auth/**",
+                        "/api/invites/decline/**",
                         "/api/health",
                         "/error",
                         "/actuator/**").permitAll()

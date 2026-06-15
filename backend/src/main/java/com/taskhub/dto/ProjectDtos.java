@@ -28,14 +28,31 @@ public class ProjectDtos {
 
     public record MemberDto(Long userId, String name, String email, String role) {}
 
-    public record PendingInviteDto(String email, String invitedByName, Instant invitedAt) {
+    public record PendingInviteDto(
+            Long id,
+            String email,
+            String invitedByName,
+            Instant invitedAt,
+            Instant expiresAt,
+            String status,
+            long daysLeft) {
         public static PendingInviteDto of(ProjectInvite inv) {
+            long days = Math.max(0,
+                    java.time.temporal.ChronoUnit.DAYS.between(
+                            java.time.Instant.now(), inv.getExpiresAt()));
             return new PendingInviteDto(
+                    inv.getId(),
                     inv.getEmail(),
                     inv.getInvitedBy().getName(),
-                    inv.getCreatedAt());
+                    inv.getCreatedAt(),
+                    inv.getExpiresAt(),
+                    inv.getStatus().name(),
+                    days);
         }
     }
 
-    public record ProjectMembersDto(List<MemberDto> members, List<PendingInviteDto> pendingInvites) {}
+    public record ProjectMembersDto(
+            List<MemberDto> members,
+            List<PendingInviteDto> pendingInvites,
+            boolean canManage) {}
 }

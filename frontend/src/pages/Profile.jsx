@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
 import api from '../api/client'
@@ -55,8 +56,18 @@ export default function Profile() {
             <div className="text-lg font-semibold">{user.name || user.email}</div>
             <div className="text-sm text-slate-500">{user.email}</div>
             <div className="text-xs text-slate-400 mt-1">Role: {user.role}</div>
+            {user.subscriptionPlan && (
+              <div className="text-xs text-brand-600 mt-1">
+                Plan: {user.subscriptionPlan}
+                {user.subscriptionTeamSize ? ` · ${user.subscriptionTeamSize} users` : ''}
+                {user.subscriptionExpiresAt && (
+                  <> · until {new Date(user.subscriptionExpiresAt).toLocaleDateString()}</>
+                )}
+              </div>
+            )}
           </div>
         </div>
+        <Link to="/checkout" className="btn-secondary text-center block">Upgrade / renew plan</Link>
         <button onClick={logout} className="btn-danger">Sign out</button>
       </div>
 

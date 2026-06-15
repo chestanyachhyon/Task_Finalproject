@@ -17,13 +17,11 @@ public class AuthService {
     private final PasswordEncoder encoder;
     private final JwtUtil jwt;
     private final GoogleOAuthService google;
-    private final ProjectInviteService inviteService;
 
     public AuthService(UserRepository users, PasswordEncoder encoder,
-                       JwtUtil jwt, GoogleOAuthService google,
-                       ProjectInviteService inviteService) {
+                       JwtUtil jwt, GoogleOAuthService google) {
         this.users = users; this.encoder = encoder; this.jwt = jwt;
-        this.google = google; this.inviteService = inviteService;
+        this.google = google;
     }
 
     @Transactional
@@ -37,7 +35,6 @@ public class AuthService {
                 .passwordHash(encoder.encode(req.password()))
                 .role(User.Role.USER)
                 .build());
-        inviteService.acceptPendingInvites(u);
         return new AuthResponse(jwt.generateToken(u.getId(), u.getEmail()), UserDto.of(u));
     }
 
@@ -54,7 +51,6 @@ public class AuthService {
     @Transactional
     public AuthResponse googleLogin(GoogleLoginRequest req) {
         User u = google.verifyAndUpsert(req.credential());
-        inviteService.acceptPendingInvites(u);
         return new AuthResponse(jwt.generateToken(u.getId(), u.getEmail()), UserDto.of(u));
     }
 }

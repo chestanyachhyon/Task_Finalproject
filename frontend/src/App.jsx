@@ -9,6 +9,13 @@ import PersonalPinGate from './components/PersonalPinGate'
 import Calendar from './pages/Calendar'
 import Notifications from './pages/Notifications'
 import Profile from './pages/Profile'
+import Invites from './pages/Invites'
+import AcceptInvite from './pages/AcceptInvite'
+import DeclineInvite from './pages/DeclineInvite'
+import Admin from './pages/Admin'
+import Checkout from './pages/Checkout'
+import PaymentSuccess from './pages/PaymentSuccess'
+import PaymentFailure from './pages/PaymentFailure'
 import Layout from './components/Layout'
 
 function Protected({ children }) {
@@ -18,19 +25,32 @@ function Protected({ children }) {
   return children
 }
 
+function AdminOnly({ children }) {
+  const { user } = useAuth()
+  if (user?.role !== 'ADMIN') return <Navigate to="/dashboard" replace />
+  return children
+}
+
 export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/invites/accept/:token" element={<AcceptInvite />} />
+      <Route path="/invites/decline/:token" element={<DeclineInvite />} />
+      <Route path="/payment/success" element={<PaymentSuccess />} />
+      <Route path="/payment/failure" element={<PaymentFailure />} />
       <Route element={<Protected><Layout /></Protected>}>
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/projects" element={<Projects />} />
         <Route path="/projects/:id" element={<ProjectDetail />} />
+        <Route path="/invites" element={<Invites />} />
         <Route path="/personal" element={<PersonalPinGate />} />
         <Route path="/calendar" element={<Calendar />} />
         <Route path="/notifications" element={<Notifications />} />
         <Route path="/profile" element={<Profile />} />
+        <Route path="/admin" element={<AdminOnly><Admin /></AdminOnly>} />
+        <Route path="/checkout" element={<Checkout />} />
       </Route>
       <Route path="*" element={<Navigate to="/" />} />
     </Routes>

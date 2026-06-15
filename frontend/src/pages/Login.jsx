@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate, Link } from 'react-router-dom'
+import { useNavigate, Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import GoogleLoginButton from '../components/GoogleLoginButton'
 import toast from 'react-hot-toast'
@@ -7,6 +7,8 @@ import toast from 'react-hot-toast'
 export default function Login() {
   const { login, register, user } = useAuth()
   const nav = useNavigate()
+  const [searchParams] = useSearchParams()
+  const next = searchParams.get('next') || '/dashboard'
   const [mode, setMode] = useState('login')   // 'login' | 'register'
   const [email, setEmail] = useState('demo@taskhub.local')
   const [password, setPassword] = useState('demo1234')
@@ -14,7 +16,7 @@ export default function Login() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 
-  if (user) { nav('/dashboard'); return null }
+  if (user) { nav(next.startsWith('/') ? next : '/dashboard'); return null }
 
   async function submit(e) {
     e.preventDefault()
@@ -23,7 +25,7 @@ export default function Login() {
     try {
       if (mode === 'login') await login(email, password)
       else await register(email, password, name)
-      nav('/dashboard')
+      nav(next.startsWith('/') ? next : '/dashboard')
     } catch (e) {
       const msg = e.response?.data?.message || 'Auth failed'
       setError(msg)

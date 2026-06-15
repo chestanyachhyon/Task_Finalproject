@@ -21,10 +21,25 @@ public class AuthDtos {
 
     public record AuthResponse(String token, UserDto user) {}
 
-    public record UserDto(Long id, String email, String name, String avatarUrl, String role) {
+    public record UserDto(
+            Long id,
+            String email,
+            String name,
+            String avatarUrl,
+            String role,
+            String subscriptionPlan,
+            Integer subscriptionTeamSize,
+            java.time.Instant subscriptionExpiresAt) {
         public static UserDto of(User u) {
-            return new UserDto(u.getId(), u.getEmail(), u.getName(),
-                    u.getAvatarUrl(), u.getRole().name());
+            return new UserDto(
+                    u.getId(),
+                    u.getEmail(),
+                    u.getName(),
+                    u.getAvatarUrl(),
+                    u.getRole().name(),
+                    u.getSubscriptionPlan() != null ? u.getSubscriptionPlan() : "FREE",
+                    u.getSubscriptionTeamSize() != null ? u.getSubscriptionTeamSize() : 3,
+                    u.getSubscriptionExpiresAt());
         }
     }
 }

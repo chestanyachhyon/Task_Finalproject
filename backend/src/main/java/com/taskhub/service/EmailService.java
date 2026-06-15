@@ -1,10 +1,12 @@
 package com.taskhub.service;
 
+import jakarta.annotation.PostConstruct;
+import jakarta.mail.internet.InternetAddress;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -17,6 +19,9 @@ public class EmailService {
     @Value("${spring.mail.username:}")
     private String fromAddress;
 
+    @Value("${spring.mail.host:}")
+    private String mailHost;
+
     @Value("${app.frontend-url:http://localhost:5173}")
     private String frontendUrl;
 
@@ -25,29 +30,71 @@ public class EmailService {
         this.mailSender = mailSender;
     }
 
-    public void sendProjectInvite(String toEmail, String projectName, String inviterName) {
+    @PostConstruct
+    void logMailStatus() {
+        if (mailSender == null || mailHost == null || mailHost.isBlank()) {
+            log.warn("""
+                    ═══ EMAIL NOT CONFIGURED — invite emails will NOT be sent ═══
+                    Set environment variables before starting the backend:
+                      MAIL_HOST=smtp.gmail.com
+                      MAIL_PORT=587
+                      MAIL_USER=your@gmail.com
+                      MAIL_PASSWORD=your-app-password
+                    Invite accept/decline links are still logged when an owner sends an invite.
+                    """);
+        }
+    }
+
+    public void sendProjectInvite(String toEmail, String projectName, String inviterName,
+                                  String acceptUrl, String declineUrl) {
         if (mailSender == null || fromAddress == null || fromAddress.isBlank()) {
-            log.info("Mail not configured — skipped invite email to {} for project {}", toEmail, projectName);
+            log.info("""
+                    Invite email NOT sent (mail not configured) → {}
+                    ACCEPT:  {}
+                    DECLINE: {}
+                    """, toEmail, acceptUrl, declineUrl);
             return;
         }
         try {
-            SimpleMailMessage msg = new SimpleMailMessage();
-            msg.setFrom(fromAddress);
-            msg.setTo(toEmail);
-            msg.setSubject("You were invited to " + projectName + " on TaskHub Pro");
-            msg.setText("""
-                    Hi,
-
-                    %s invited you to join the project "%s" on TaskHub Pro.
-
-                    Sign up or sign in to accept the invite:
-                    %s/login
-
-                    — TaskHub Pro
-                    """.formatted(inviterName, projectName, frontendUrl));
-            mailSender.send(msg);
+            var message = mailSender.createMimeMessage();
+            var helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setFrom(new InternetAddress(fromAddress, "TaskHub Pro"));
+            helper.setTo(toEmail);
+            helper.setSubject("Invitation to join \"" + projectName + "\" on TaskHub Pro");
+            helper.setText(buildInviteHtml(projectName, inviterName, acceptUrl, declineUrl), true);
+            mailSender.send(message);
+            log.info("Invite email sent to {} for project {}", toEmail, projectName);
         } catch (Exception e) {
-            log.warn("Failed to send invite email to {}: {}", toEmail, e.getMessage());
+            log.error("Failed to send invite email to {}: {} — ACCEPT: {} DECLINE: {}",
+                    toEmail, e.getMessage(), acceptUrl, declineUrl);
         }
+    }
+
+    private String buildInviteHtml(String projectName, String inviterName,
+                                   String acceptUrl, String declineUrl) {
+        return """
+                <div style="font-family:sans-serif;max-width:520px;margin:0 auto;color:#1e293b;">
+                  <h2 style="color:#2563eb;">TaskHub Pro — Project invite</h2>
+                  <p><strong>%s</strong> invited you to join <strong>%s</strong>.</p>
+                  <p style="color:#64748b;font-size:14px;">Accept within 7 days to view project tasks. If you decline, the invite will be cancelled.</p>
+                  <p style="margin:28px 0;">
+                    <a href="%s" style="background:#2563eb;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;margin-right:12px;">Accept invite</a>
+                    <a href="%s" style="background:#fff;color:#dc2626;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;border:1px solid #fecaca;">Decline</a>
+                  </p>
+                  <p style="font-size:12px;color:#94a3b8;">No account yet? Sign up with this email first, then click Accept again.</p>
+                </div>
+                """.formatted(inviterName, projectName, acceptUrl, declineUrl);
+    }
+
+    public String buildInviteAcceptUrl(String token) {
+        return baseUrl() + "/invites/accept/" + token;
+    }
+
+    public String buildInviteDeclineUrl(String token) {
+        return baseUrl() + "/invites/decline/" + token;
+    }
+
+    private String baseUrl() {
+        return frontendUrl.replaceAll("/$", "");
     }
 }

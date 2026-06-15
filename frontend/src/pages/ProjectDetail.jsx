@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext'
 import api from '../api/client'
 import KanbanBoard from '../components/KanbanBoard'
 import TaskModal from '../components/TaskModal'
@@ -10,6 +11,7 @@ import toast from 'react-hot-toast'
 
 export default function ProjectDetail() {
   const { id } = useParams()
+  const { user } = useAuth()
   const [project, setProject] = useState(null)
   const [loadError, setLoadError] = useState('')
   const [tasks, setTasks] = useState([])
@@ -19,6 +21,10 @@ export default function ProjectDetail() {
   const [creating, setCreating] = useState(false)
   const [memberEmail, setMemberEmail] = useState('')
   const [inviting, setInviting] = useState(false)
+
+  const [canManageTeam, setCanManageTeam] = useState(false)
+
+  const isOwner = project && user && project.ownerId === user.id
 
   function load() {
     setLoadError('')
@@ -32,6 +38,7 @@ export default function ProjectDetail() {
       .then(r => {
         setMembers(r.data.members || [])
         setPendingInvites(r.data.pendingInvites || [])
+        setCanManageTeam(!!r.data.canManage)
       })
       .catch(() => {})
   }
@@ -43,7 +50,7 @@ export default function ProjectDetail() {
     setInviting(true)
     try {
       await api.post(`/projects/${id}/members`, { email: memberEmail.trim() })
-      toast.success('Invitation sent')
+      toast.success('Invite email sent — pending until they accept (7 days)')
       setMemberEmail('')
       load()
     } catch (e) {
@@ -51,10 +58,35 @@ export default function ProjectDetail() {
     } finally { setInviting(false) }
   }
 
+  async function removeMember(userId) {
+    if (!window.confirm('Remove this member from the project?')) return
+    try {
+      await api.delete(`/projects/${id}/members/${userId}`)
+      toast.success('Member removed')
+      load()
+    } catch (e) {
+      toast.error(e.response?.data?.message || 'Could not remove member')
+    }
+  }
+
+  async function revokeInvite(inviteId) {
+    try {
+      await api.delete(`/projects/${id}/invites/${inviteId}`)
+      toast.success('Invite cancelled')
+      load()
+    } catch (e) {
+      toast.error(e.response?.data?.message || 'Could not cancel invite')
+    }
+  }
+
   if (loadError) {
     return (
       <div className="space-y-3">
         <p className="text-red-600">{loadError}</p>
+        <p className="text-sm text-slate-600">
+          If you were invited, accept the invite first from{' '}
+          <Link to="/invites" className="text-brand-600 hover:underline">Invites</Link>.
+        </p>
         <Link to="/projects" className="text-brand-600 hover:underline">← Back to projects</Link>
       </div>
     )
@@ -74,10 +106,13 @@ export default function ProjectDetail() {
         <button className="btn-primary shrink-0" onClick={() => setCreating(true)}>+ New Task</button>
       </div>
 
+      {canManageTeam && (
       <div className="card space-y-4 border-brand-200 bg-brand-50/30">
         <div>
           <h2 className="font-semibold text-lg">Team members</h2>
-          <p className="text-sm text-slate-600">Invite teammates by email below.</p>
+          <p className="text-sm text-slate-600">
+            Invited users receive an email and must accept within 7 days before they can see tasks.
+          </p>
         </div>
 
         <ul className="divide-y divide-slate-100 bg-white rounded-lg border border-slate-100">
@@ -87,9 +122,20 @@ export default function ProjectDetail() {
                 <div className="font-medium">{m.name || m.email}</div>
                 <div className="text-xs text-slate-500">{m.email}</div>
               </div>
-              <span className={`badge ${m.role === 'OWNER' ? 'bg-brand-100 text-brand-700' : 'bg-slate-100 text-slate-700'}`}>
-                {m.role}
-              </span>
+              <div className="flex items-center gap-2">
+                <span className={`badge ${m.role === 'OWNER' ? 'bg-brand-100 text-brand-700' : 'bg-slate-100 text-slate-700'}`}>
+                  {m.role}
+                </span>
+                {isOwner && m.role !== 'OWNER' && (
+                  <button
+                    type="button"
+                    className="text-xs text-red-600 hover:underline"
+                    onClick={() => removeMember(m.userId)}
+                  >
+                    Remove
+                  </button>
+                )}
+              </div>
             </li>
           ))}
         </ul>
@@ -97,31 +143,49 @@ export default function ProjectDetail() {
         {pendingInvites.length > 0 && (
           <div>
             <h3 className="text-sm font-medium text-slate-600 mb-2">Pending invites</h3>
-            <ul className="space-y-1">
+            <ul className="space-y-2">
               {pendingInvites.map(inv => (
-                <li key={inv.email} className="text-sm text-slate-600 flex justify-between gap-2">
-                  <span>{inv.email}</span>
-                  <span className="text-xs text-slate-400">invited by {inv.invitedByName}</span>
+                <li key={inv.id} className="text-sm flex flex-wrap items-center justify-between gap-2 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2">
+                  <div>
+                    <span className="font-medium">{inv.email}</span>
+                    <span className="text-xs text-slate-500 ml-2">
+                      invited by {inv.invitedByName}
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <span className="badge bg-amber-100 text-amber-800">
+                      PENDING · {inv.daysLeft}d left
+                    </span>
+                    {isOwner && (
+                      <button
+                        type="button"
+                        className="text-xs text-red-600 hover:underline"
+                        onClick={() => revokeInvite(inv.id)}
+                      >
+                        Cancel
+                      </button>
+                    )}
+                  </div>
                 </li>
               ))}
             </ul>
           </div>
         )}
 
-        <form onSubmit={addMember} className="flex flex-wrap gap-2 items-end pt-2 border-t border-slate-200">
-          <div className="flex-1 min-w-[220px]">
-            <label className="label">Invite by email</label>
-            <input type="email" className="input" placeholder="teammate@example.com"
-                   value={memberEmail} onChange={e => setMemberEmail(e.target.value)} required />
-          </div>
-          <button type="submit" disabled={inviting} className="btn-primary">
-            {inviting ? '…' : 'Send invite'}
-          </button>
-        </form>
-        <p className="text-xs text-slate-500">
-          Registered users are added instantly. New emails are saved as pending invites until they sign up.
-        </p>
+        {isOwner && (
+          <form onSubmit={addMember} className="flex flex-wrap gap-2 items-end pt-2 border-t border-slate-200">
+            <div className="flex-1 min-w-[220px]">
+              <label className="label">Invite by email</label>
+              <input type="email" className="input" placeholder="teammate@example.com"
+                     value={memberEmail} onChange={e => setMemberEmail(e.target.value)} required />
+            </div>
+            <button type="submit" disabled={inviting} className="btn-primary">
+              {inviting ? '…' : 'Send invite'}
+            </button>
+          </form>
+        )}
       </div>
+      )}
 
       <SrsTicketImport projectId={id} onImported={load} />
 

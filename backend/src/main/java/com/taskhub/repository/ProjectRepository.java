@@ -16,6 +16,9 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
         left join ProjectMember m on m.project = p
         where p.owner.id = :userId or m.user.id = :userId
         order by p.createdAt desc
-    """)
+        """)
     List<Project> findAllForUser(@Param("userId") Long userId);
+
+    @Query("select p from Project p join fetch p.owner order by p.createdAt desc")
+    List<Project> findAllWithOwner();
 }

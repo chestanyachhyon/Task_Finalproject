@@ -1,6 +1,7 @@
 package com.taskhub.repository;
 
 import com.taskhub.model.Task;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -53,4 +54,13 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
                                   @Param("tomorrow") LocalDate tomorrow,
                                   @Param("notifyDay") LocalDate notifyDay,
                                   @Param("doneStatus") Task.Status doneStatus);
+
+    @Query("""
+        select t from Task t
+        join fetch t.project
+        join fetch t.reporter
+        left join fetch t.assignee
+        order by t.updatedAt desc
+        """)
+    List<Task> findRecentForAdmin(Pageable pageable);
 }

@@ -40,6 +40,17 @@ public class User {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
+    @Column(name = "subscription_plan", length = 16)
+    @Builder.Default
+    private String subscriptionPlan = "FREE";
+
+    @Column(name = "subscription_team_size")
+    @Builder.Default
+    private Integer subscriptionTeamSize = 3;
+
+    @Column(name = "subscription_expires_at")
+    private Instant subscriptionExpiresAt;
+
     @PrePersist void onCreate() { if (createdAt == null) createdAt = Instant.now(); }
 
     public enum Role { USER, ADMIN }

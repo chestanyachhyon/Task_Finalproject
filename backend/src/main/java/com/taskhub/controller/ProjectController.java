@@ -47,4 +47,14 @@ public class ProjectController {
     public ProjectMembersDto listMembers(@PathVariable Long id) {
         return projects.listMembers(current.get(), id);
     }
+
+    @DeleteMapping("/{id}/members/{userId}")
+    public void removeMember(@PathVariable Long id, @PathVariable Long userId) {
+        projects.removeMember(current.get(), id, userId);
+    }
+
+    @DeleteMapping("/{id}/invites/{inviteId}")
+    public void revokeInvite(@PathVariable Long id, @PathVariable Long inviteId) {
+        projects.revokeInvite(current.get(), id, inviteId);
+    }
 }

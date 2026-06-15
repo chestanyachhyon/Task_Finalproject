@@ -35,7 +35,10 @@ public class DataSeeder implements CommandLineRunner {
 
     @Override public void run(String... args) {
         if (!enabled) return;
-        if (users.count() > 0) return;
+
+        ensureAdminAccount();
+
+        if (users.count() > 1) return; // demo + admin already seeded
 
         User demo = users.save(User.builder()
                 .email("demo@taskhub.local")
@@ -67,5 +70,16 @@ public class DataSeeder implements CommandLineRunner {
                 .status(Task.Status.TODO).position(2).build());
 
         System.out.println(">>> Seeded demo account: demo@taskhub.local / demo1234");
+    }
+
+    private void ensureAdminAccount() {
+        if (users.findByEmail("admin@taskhub.local").isPresent()) return;
+        users.save(User.builder()
+                .email("admin@taskhub.local")
+                .name("Admin")
+                .passwordHash(encoder.encode("admin1234"))
+                .role(User.Role.ADMIN)
+                .build());
+        System.out.println(">>> Admin account: admin@taskhub.local / admin1234");
     }
 }

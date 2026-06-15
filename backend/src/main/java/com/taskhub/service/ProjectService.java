@@ -74,10 +74,10 @@ public class ProjectService {
     }
 
     @Transactional
-    public void addMember(User actor, Long projectId, AddMemberRequest req) {
+    public InviteSentResponse addMember(User actor, Long projectId, AddMemberRequest req) {
         Project p = getOrThrow(projectId);
         requireOwner(actor, p);
-        inviteService.inviteByEmail(p, actor, req.email());
+        return inviteService.inviteByEmail(p, actor, req.email());
     }
 
     @Transactional

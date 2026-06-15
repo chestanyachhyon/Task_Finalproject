@@ -26,6 +26,11 @@ public class ProjectDtos {
 
     public record AddMemberRequest(@NotBlank @Email String email) {}
 
+    public record InviteSentResponse(
+            String email,
+            boolean emailSent,
+            String message) {}
+
     public record MemberDto(Long userId, String name, String email, String role) {}
 
     public record PendingInviteDto(

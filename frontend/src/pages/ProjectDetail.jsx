@@ -49,8 +49,13 @@ export default function ProjectDetail() {
     if (!memberEmail.trim()) return
     setInviting(true)
     try {
-      await api.post(`/projects/${id}/members`, { email: memberEmail.trim() })
-      toast.success('Invite email sent — pending until they accept (7 days)')
+      const { data } = await api.post(`/projects/${id}/members`, { email: memberEmail.trim() })
+      if (data.emailSent) {
+        toast.success('Invite email sent — pending until they accept (7 days)')
+      } else {
+        toast.success('Invite saved (pending 7 days)', { duration: 4000 })
+        toast.error(data.message || 'Email not sent — configure Gmail SMTP in backend', { duration: 8000 })
+      }
       setMemberEmail('')
       load()
     } catch (e) {

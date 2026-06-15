@@ -39,8 +39,8 @@ public class ProjectController {
     public void delete(@PathVariable Long id) { projects.delete(current.get(), id); }
 
     @PostMapping("/{id}/members")
-    public void addMember(@PathVariable Long id, @Valid @RequestBody AddMemberRequest req) {
-        projects.addMember(current.get(), id, req);
+    public InviteSentResponse addMember(@PathVariable Long id, @Valid @RequestBody AddMemberRequest req) {
+        return projects.addMember(current.get(), id, req);
     }
 
     @GetMapping("/{id}/members")

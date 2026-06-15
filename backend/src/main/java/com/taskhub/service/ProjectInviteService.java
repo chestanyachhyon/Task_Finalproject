@@ -2,6 +2,7 @@ package com.taskhub.service;
 
 import com.taskhub.dto.InviteDtos.AcceptInviteResponse;
 import com.taskhub.dto.InviteDtos.MyInviteDto;
+import com.taskhub.dto.ProjectDtos.InviteSentResponse;
 import com.taskhub.exception.ApiException;
 import com.taskhub.model.Notification;
 import com.taskhub.model.Project;
@@ -72,7 +73,7 @@ public class ProjectInviteService implements ApplicationRunner {
     }
 
     @Transactional
-    public void inviteByEmail(Project project, User inviter, String rawEmail) {
+    public InviteSentResponse inviteByEmail(Project project, User inviter, String rawEmail) {
         String emailAddr = rawEmail.trim().toLowerCase();
 
         if (members.findByProjectId(project.getId()).stream()
@@ -117,7 +118,7 @@ public class ProjectInviteService implements ApplicationRunner {
 
         String acceptUrl = email.buildInviteAcceptUrl(inv.getToken());
         String declineUrl = email.buildInviteDeclineUrl(inv.getToken());
-        email.sendProjectInvite(emailAddr, project.getName(), inviter.getName(), acceptUrl, declineUrl);
+        var sendResult = email.sendProjectInvite(emailAddr, project.getName(), inviter.getName(), acceptUrl, declineUrl);
 
         existingUser.ifPresent(u -> notifications.notify(u, Notification.Type.PROJECT_INVITE,
                 "Project invite: " + project.getName(),
@@ -125,7 +126,14 @@ public class ProjectInviteService implements ApplicationRunner {
                         + "\". Accept or decline within 7 days.",
                 "/invites"));
 
-        log.info("Invite for {} — ACCEPT: {} DECLINE: {}", emailAddr, acceptUrl, declineUrl);
+        log.info("Invite for {} — emailSent={} ACCEPT: {} DECLINE: {}",
+                emailAddr, sendResult.sent(), acceptUrl, declineUrl);
+
+        String message = sendResult.sent()
+                ? "Invite email sent with Accept and Decline links."
+                : "Invite saved but email was not sent. " + sendResult.failureReason();
+
+        return new InviteSentResponse(emailAddr, sendResult.sent(), message);
     }
 
     @Transactional

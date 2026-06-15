@@ -35,25 +35,34 @@ public class EmailService {
         if (mailSender == null || mailHost == null || mailHost.isBlank()) {
             log.warn("""
                     ═══ EMAIL NOT CONFIGURED — invite emails will NOT be sent ═══
-                    Set environment variables before starting the backend:
+                    Create backend/application-local.yml with Gmail SMTP settings, or set:
                       MAIL_HOST=smtp.gmail.com
-                      MAIL_PORT=587
                       MAIL_USER=your@gmail.com
-                      MAIL_PASSWORD=your-app-password
-                    Invite accept/decline links are still logged when an owner sends an invite.
+                      MAIL_PASSWORD=your-gmail-app-password
+                    See backend/application-local.yml.example
                     """);
+        } else {
+            log.info("SMTP configured ({}) — invite emails will send from {}", mailHost, fromAddress);
         }
     }
 
-    public void sendProjectInvite(String toEmail, String projectName, String inviterName,
-                                  String acceptUrl, String declineUrl) {
-        if (mailSender == null || fromAddress == null || fromAddress.isBlank()) {
+    public boolean isConfigured() {
+        return mailSender != null && mailHost != null && !mailHost.isBlank()
+                && fromAddress != null && !fromAddress.isBlank();
+    }
+
+    public record EmailSendResult(boolean sent, String failureReason) {}
+
+    public EmailSendResult sendProjectInvite(String toEmail, String projectName, String inviterName,
+                                             String acceptUrl, String declineUrl) {
+        if (!isConfigured()) {
             log.info("""
                     Invite email NOT sent (mail not configured) → {}
                     ACCEPT:  {}
                     DECLINE: {}
                     """, toEmail, acceptUrl, declineUrl);
-            return;
+            return new EmailSendResult(false,
+                    "SMTP is not configured. Add backend/application-local.yml (see application-local.yml.example).");
         }
         try {
             var message = mailSender.createMimeMessage();
@@ -64,9 +73,15 @@ public class EmailService {
             helper.setText(buildInviteHtml(projectName, inviterName, acceptUrl, declineUrl), true);
             mailSender.send(message);
             log.info("Invite email sent to {} for project {}", toEmail, projectName);
+            return new EmailSendResult(true, null);
         } catch (Exception e) {
             log.error("Failed to send invite email to {}: {} — ACCEPT: {} DECLINE: {}",
                     toEmail, e.getMessage(), acceptUrl, declineUrl);
+            String reason = e.getMessage() != null && e.getMessage().toLowerCase().contains("auth")
+                    ? "Gmail rejected the App Password in application-local.yml. Create a new one at "
+                      + "https://myaccount.google.com/apppasswords, update the password, restart backend."
+                    : "Email send failed: " + e.getMessage();
+            return new EmailSendResult(false, reason);
         }
     }
 

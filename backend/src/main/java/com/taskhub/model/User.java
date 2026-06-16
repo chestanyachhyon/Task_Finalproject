@@ -51,6 +51,9 @@ public class User {
     @Column(name = "subscription_expires_at")
     private Instant subscriptionExpiresAt;
 
+    @Column(name = "last_login_at")
+    private Instant lastLoginAt;
+
     @PrePersist void onCreate() { if (createdAt == null) createdAt = Instant.now(); }
 
     public enum Role { USER, ADMIN }

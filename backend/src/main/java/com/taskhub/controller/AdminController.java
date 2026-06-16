@@ -39,4 +39,19 @@ public class AdminController {
             @RequestParam(defaultValue = "50") int limit) {
         return admin.listActivities(current.get(), limit);
     }
+
+    @GetMapping("/organizations/analytics")
+    public AdminOrgAnalyticsDto organizationAnalytics() {
+        return admin.organizationAnalytics(current.get());
+    }
+
+    @GetMapping("/organizations/details")
+    public List<AdminOrganizationDetailDto> organizationDetails() {
+        return admin.organizationDetails(current.get());
+    }
+
+    @GetMapping("/revenue")
+    public AdminRevenueDashboardDto revenueDashboard() {
+        return admin.revenueDashboard(current.get());
+    }
 }

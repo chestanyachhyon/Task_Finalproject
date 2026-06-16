@@ -32,7 +32,7 @@ public class UserController {
     @GetMapping("/me")
     public UserDto me() {
         User user = current.get();
-        return UserDto.of(user, organizationService.canAccessOrganizationPanel(user));
+        return organizationService.toUserDto(user);
     }
 
     @PostMapping("/me/password")

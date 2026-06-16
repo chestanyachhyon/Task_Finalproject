@@ -1,5 +1,6 @@
 package com.taskhub.dto;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 
@@ -52,4 +53,37 @@ public class AdminDtos {
             String projectName,
             String summary,
             String detail) {}
+
+    public record AdminOrgAnalyticsDto(
+            long totalOrganizations,
+            long activeOrganizations,
+            long trialOrganizations,
+            BigDecimal totalRevenue) {}
+
+    public record AdminOrganizationDetailDto(
+            Long id,
+            String name,
+            String plan,
+            String ownerEmail,
+            long projectCount,
+            long taskCount,
+            long memberCount,
+            Instant lastLoginAt,
+            BigDecimal revenue,
+            String status) {}
+
+    public record AdminRevenuePointDto(
+            int year,
+            int month,
+            String label,
+            BigDecimal revenue,
+            long newSubscriptions) {}
+
+    public record AdminRevenueDashboardDto(
+            BigDecimal monthlyRevenue,
+            BigDecimal yearlyRevenue,
+            long activeSubscriptions,
+            long subscriptionGrowthPercent,
+            List<AdminRevenuePointDto> monthlyTrend,
+            List<AdminRevenuePointDto> subscriptionGrowth) {}
 }

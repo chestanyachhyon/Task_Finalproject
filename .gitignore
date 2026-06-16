@@ -8,6 +8,8 @@ backend/.mvn/wrapper/maven-wrapper.jar
 frontend/node_modules/
 frontend/dist/
 frontend/.vite/
+.vite/
+node_modules/
 .env
 *.local
 backend/application-local.yml

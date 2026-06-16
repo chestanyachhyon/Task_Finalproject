@@ -86,8 +86,10 @@ export default function Layout() {
               <div className="space-y-0.5 pb-1">
                 <NavLink to="/dashboard" className={subLinkCls}>Dashboard</NavLink>
                 <NavLink to="/projects" className={subLinkCls}>Projects</NavLink>
-                {user?.canAccessOrganization && (
-                  <NavLink to="/organization" className={subLinkCls}>Organization</NavLink>
+                {(user?.orgRole || user?.canAccessOrganization) && (
+                  <NavLink to="/organization" className={subLinkCls}>
+                    {user?.canAccessOrganization ? 'Organization' : 'Org Portal'}
+                  </NavLink>
                 )}
                 {(user?.canAccessOrganization || pendingInvites > 0) && (
                   <NavLink to="/invites" className={subLinkCls}>

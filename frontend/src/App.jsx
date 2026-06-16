@@ -35,7 +35,7 @@ function AdminOnly({ children }) {
 
 function OrgPaidOnly({ children }) {
   const { user } = useAuth()
-  if (!user?.canAccessOrganization) return <Navigate to="/dashboard" replace />
+  if (!user?.canAccessOrganization && !user?.orgRole) return <Navigate to="/dashboard" replace />
   return children
 }
 

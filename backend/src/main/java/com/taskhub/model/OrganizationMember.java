@@ -33,5 +33,5 @@ public class OrganizationMember {
 
     @PrePersist void onCreate() { if (joinedAt == null) joinedAt = Instant.now(); }
 
-    public enum Role { OWNER, ADMIN, MEMBER }
+    public enum Role { OWNER, ADMIN, TEAM_LEAD, MEMBER }
 }

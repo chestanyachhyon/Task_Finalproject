@@ -39,12 +39,13 @@ public class AuthDtos {
             String subscriptionPlan,
             Integer subscriptionTeamSize,
             java.time.Instant subscriptionExpiresAt,
-            boolean canAccessOrganization) {
+            boolean canAccessOrganization,
+            String orgRole) {
         public static UserDto of(User u) {
-            return of(u, false);
+            return of(u, false, null);
         }
 
-        public static UserDto of(User u, boolean canAccessOrganization) {
+        public static UserDto of(User u, boolean canAccessOrganization, String orgRole) {
             return new UserDto(
                     u.getId(),
                     u.getEmail(),
@@ -55,7 +56,8 @@ public class AuthDtos {
                     u.getSubscriptionPlan() != null ? u.getSubscriptionPlan() : "FREE",
                     u.getSubscriptionTeamSize() != null ? u.getSubscriptionTeamSize() : 3,
                     u.getSubscriptionExpiresAt(),
-                    canAccessOrganization);
+                    canAccessOrganization,
+                    orgRole);
         }
     }
 }

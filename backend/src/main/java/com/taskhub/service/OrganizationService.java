@@ -115,7 +115,7 @@ public class OrganizationService {
 
     @Transactional(readOnly = true)
     public OrganizationOverviewDto getOverview(User user) {
-        Organization org = requireManageableOrg(user);
+        Organization org = requirePaidOrgPortal(user, true);
         long seatsUsed = orgMembers.countByOrganizationId(org.getId());
         OrganizationDto orgDto = new OrganizationDto(
                 org.getId(), org.getName(), org.getSubscriptionPlan(),
@@ -151,7 +151,7 @@ public class OrganizationService {
 
     @Transactional(readOnly = true)
     public List<OrgMemberDto> listMembers(User user) {
-        Organization org = requireManageableOrg(user);
+        Organization org = requirePaidOrgPortal(user, false);
         return orgMembers.findByOrganizationIdOrderByJoinedAtAsc(org.getId()).stream()
                 .map(m -> new OrgMemberDto(
                         m.getId(),
@@ -165,7 +165,7 @@ public class OrganizationService {
 
     @Transactional
     public OrgMemberDto addMember(User actor, AddOrgMemberRequest req) {
-        Organization org = requireManageableOrg(actor);
+        Organization org = requirePaidOrgOwner(actor);
         String emailAddr = req.email().trim().toLowerCase();
 
         if (emailAddr.equalsIgnoreCase(actor.getEmail())) {
@@ -220,7 +220,7 @@ public class OrganizationService {
 
     @Transactional
     public void removeMember(User actor, Long memberId) {
-        Organization org = requireManageableOrg(actor);
+        Organization org = requirePaidOrgOwner(actor);
         OrganizationMember om = orgMembers.findById(memberId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Member not found"));
         if (!om.getOrganization().getId().equals(org.getId())) {
@@ -300,9 +300,10 @@ public class OrganizationService {
         return user;
     }
 
+    @Transactional(readOnly = true)
     public GuestPaymentResultDto buildGuestResult(Payment payment, User user, boolean credentialsEmailed) {
         String token = user != null ? jwt.generateToken(user.getId(), user.getEmail()) : null;
-        UserDto userDto = user != null ? UserDto.of(user, canAccessOrganizationPanel(user)) : null;
+        UserDto userDto = user != null ? toUserDto(user) : null;
         return new GuestPaymentResultDto(
                 payment.getTransactionUuid(),
                 payment.getPlan(),
@@ -318,11 +319,32 @@ public class OrganizationService {
                 userDto);
     }
 
+    @Transactional(readOnly = true)
     public boolean canAccessOrganizationPanel(User user) {
         return organizations.findByOwnerId(user.getId())
-                .filter(org -> !"FREE".equals(org.getSubscriptionPlan()))
-                .filter(org -> !isSubscriptionExpired(org))
+                .filter(this::isPaidActive)
                 .isPresent();
+    }
+
+    @Transactional(readOnly = true)
+    public String getOrgPortalRole(User user) {
+        return orgMembers.findByUserId(user.getId())
+                .filter(m -> isPaidActive(m.getOrganization()))
+                .map(m -> m.getRole().name())
+                .or(() -> organizations.findByOwnerId(user.getId())
+                        .filter(this::isPaidActive)
+                        .map(o -> OrganizationMember.Role.OWNER.name()))
+                .orElse(null);
+    }
+
+    @Transactional(readOnly = true)
+    public UserDto toUserDto(User user) {
+        return UserDto.of(user, canAccessOrganizationPanel(user), getOrgPortalRole(user));
+    }
+
+    private boolean isPaidActive(Organization org) {
+        if ("FREE".equals(org.getSubscriptionPlan())) return false;
+        return !isSubscriptionExpired(org);
     }
 
     public boolean canManageOrganization(User user) {
@@ -338,19 +360,35 @@ public class OrganizationService {
         Organization org = organizations.findByOwnerId(user.getId())
                 .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN,
                         "Organization panel requires a paid subscription. Pay with eSewa or upgrade from Checkout."));
-        if ("FREE".equals(org.getSubscriptionPlan())) {
-            throw new ApiException(HttpStatus.FORBIDDEN,
-                    "Organization panel requires a paid subscription. Upgrade your plan to access.");
-        }
-        if (isSubscriptionExpired(org)) {
+        if (!isPaidActive(org)) {
+            if ("FREE".equals(org.getSubscriptionPlan())) {
+                throw new ApiException(HttpStatus.FORBIDDEN,
+                        "Organization panel requires a paid subscription. Upgrade your plan to access.");
+            }
             throw new ApiException(HttpStatus.FORBIDDEN,
                     "Your organization subscription has expired. Renew to continue.");
         }
         return org;
     }
 
-    private Organization requireManageableOrg(User user) {
-        return requirePaidOrgOwner(user);
+    private Organization requirePaidOrgPortal(User user, boolean leadOrOwnerOnly) {
+        String roleStr = getOrgPortalRole(user);
+        if (roleStr == null) {
+            throw new ApiException(HttpStatus.FORBIDDEN,
+                    "Organization portal requires an active paid organization membership");
+        }
+        if (leadOrOwnerOnly) {
+            OrganizationMember.Role role = OrganizationMember.Role.valueOf(roleStr);
+            if (role != OrganizationMember.Role.OWNER
+                    && role != OrganizationMember.Role.TEAM_LEAD
+                    && role != OrganizationMember.Role.ADMIN) {
+                throw new ApiException(HttpStatus.FORBIDDEN,
+                        "Only owners and team leads can access this section");
+            }
+        }
+        return organizations.findByOwnerId(user.getId())
+                .or(() -> orgMembers.findByUserId(user.getId()).map(OrganizationMember::getOrganization))
+                .orElseThrow(() -> new ApiException(HttpStatus.FORBIDDEN, "Organization not found"));
     }
 
     private Organization resolveOrganizationForUser(User user) {

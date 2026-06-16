@@ -26,6 +26,8 @@ public class DatabaseSchemaMigration implements ApplicationRunner {
         try {
             migratePayments();
             migrateProjects();
+            migrateUsers();
+            migrateOrganizationMembers();
             log.info("Database schema migration check complete");
         } catch (Exception e) {
             log.warn("Schema migration skipped or partial: {}", e.getMessage());
@@ -51,6 +53,43 @@ public class DatabaseSchemaMigration implements ApplicationRunner {
     private void migrateProjects() {
         addColumnIfMissing("projects", "organization_id",
                 "ALTER TABLE projects ADD COLUMN organization_id BIGINT");
+    }
+
+    private void migrateUsers() {
+        addColumnIfMissing("users", "last_login_at",
+                "ALTER TABLE users ADD COLUMN last_login_at TIMESTAMP WITH TIME ZONE");
+    }
+
+    private void migrateOrganizationMembers() {
+        try {
+            Integer count = jdbc.queryForObject("""
+                    SELECT COUNT(*) FROM pg_constraint c
+                    JOIN pg_class t ON c.conrelid = t.oid
+                    WHERE t.relname = 'organization_members'
+                      AND c.conname = 'organization_members_role_check'
+                    """, Integer.class);
+            if (count == null || count == 0) {
+                return;
+            }
+            String def = jdbc.queryForObject("""
+                    SELECT pg_get_constraintdef(c.oid)
+                    FROM pg_constraint c
+                    JOIN pg_class t ON c.conrelid = t.oid
+                    WHERE t.relname = 'organization_members'
+                      AND c.conname = 'organization_members_role_check'
+                    """, String.class);
+            if (def != null && def.contains("TEAM_LEAD")) {
+                return;
+            }
+            jdbc.execute("ALTER TABLE organization_members DROP CONSTRAINT organization_members_role_check");
+            jdbc.execute("""
+                    ALTER TABLE organization_members ADD CONSTRAINT organization_members_role_check
+                    CHECK (role IN ('OWNER', 'ADMIN', 'TEAM_LEAD', 'MEMBER'))
+                    """);
+            log.info("Updated organization_members_role_check to include TEAM_LEAD");
+        } catch (Exception e) {
+            log.warn("organization_members role constraint migration failed: {}", e.getMessage());
+        }
     }
 
     private void addColumnIfMissing(String table, String column, String ddl) {

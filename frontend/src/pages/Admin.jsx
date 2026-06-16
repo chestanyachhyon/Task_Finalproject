@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../api/client'
 
-const TABS = ['Overview', 'Teams', 'Users', 'Activity']
+const TABS = ['Overview', 'Organizations', 'Revenue', 'Teams', 'Users', 'Activity']
 
 const ROLE_BADGE = {
   OWNER: 'bg-violet-100 text-violet-800',
@@ -10,6 +10,12 @@ const ROLE_BADGE = {
   VIEWER: 'bg-slate-100 text-slate-700',
   ADMIN: 'bg-rose-100 text-rose-800',
   USER: 'bg-slate-100 text-slate-600',
+  ACTIVE: 'bg-green-100 text-green-800',
+  TRIAL: 'bg-amber-100 text-amber-800',
+  EXPIRED: 'bg-red-100 text-red-800',
+  FREE: 'bg-slate-100 text-slate-600',
+  STANDARD: 'bg-blue-100 text-blue-800',
+  ENTERPRISE: 'bg-violet-100 text-violet-800',
 }
 
 const ACTIVITY_BADGE = {
@@ -33,11 +39,40 @@ function fmtDate(iso) {
   return new Date(iso).toLocaleString()
 }
 
+function fmtMoney(amount) {
+  return `Rs. ${Number(amount || 0).toLocaleString('en-NP')}`
+}
+
+function BarChart({ data, valueKey, labelKey, color = 'bg-brand-500' }) {
+  const max = Math.max(...data.map(d => Number(d[valueKey]) || 0), 1)
+  return (
+    <div className="space-y-2">
+      {data.map((d, i) => (
+        <div key={i} className="flex items-center gap-3 text-sm">
+          <div className="w-16 shrink-0 text-xs text-slate-500 truncate">{d[labelKey]}</div>
+          <div className="flex-1 h-6 bg-slate-100 rounded overflow-hidden">
+            <div
+              className={`h-full ${color} rounded transition-all`}
+              style={{ width: `${((Number(d[valueKey]) || 0) / max) * 100}%` }}
+            />
+          </div>
+          <div className="w-20 shrink-0 text-right text-xs font-medium">
+            {valueKey === 'revenue' ? fmtMoney(d[valueKey]) : d[valueKey]}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
 export default function Admin() {
   const [tab, setTab] = useState('Overview')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [overview, setOverview] = useState(null)
+  const [orgAnalytics, setOrgAnalytics] = useState(null)
+  const [orgDetails, setOrgDetails] = useState([])
+  const [revenue, setRevenue] = useState(null)
   const [teams, setTeams] = useState([])
   const [users, setUsers] = useState([])
   const [activities, setActivities] = useState([])
@@ -50,6 +85,16 @@ export default function Admin() {
         if (tab === 'Overview') {
           const { data } = await api.get('/admin/overview')
           setOverview(data)
+        } else if (tab === 'Organizations') {
+          const [analytics, details] = await Promise.all([
+            api.get('/admin/organizations/analytics'),
+            api.get('/admin/organizations/details'),
+          ])
+          setOrgAnalytics(analytics.data)
+          setOrgDetails(details.data)
+        } else if (tab === 'Revenue') {
+          const { data } = await api.get('/admin/revenue')
+          setRevenue(data)
         } else if (tab === 'Teams') {
           const { data } = await api.get('/admin/teams')
           setTeams(data)
@@ -74,7 +119,7 @@ export default function Admin() {
       <div>
         <h1 className="text-2xl font-bold">Admin Panel</h1>
         <p className="text-sm text-slate-500 mt-1">
-          View all teams, members, owners, and activity across the workspace.
+          Platform overview, organization analytics, revenue, teams, and activity.
         </p>
       </div>
 
@@ -115,6 +160,112 @@ export default function Admin() {
                   <div className="text-3xl font-bold mt-1">{value}</div>
                 </div>
               ))}
+            </div>
+          )}
+
+          {tab === 'Organizations' && orgAnalytics && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-lg font-semibold mb-3">Organization Analytics</h2>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  {[
+                    ['Total Organizations', orgAnalytics.totalOrganizations],
+                    ['Active Organizations', orgAnalytics.activeOrganizations],
+                    ['Trial Organizations', orgAnalytics.trialOrganizations],
+                    ['Total Revenue', fmtMoney(orgAnalytics.totalRevenue)],
+                  ].map(([label, value]) => (
+                    <div key={label} className="card">
+                      <div className="text-sm text-slate-500">{label}</div>
+                      <div className="text-2xl font-bold mt-1">{value}</div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <h2 className="text-lg font-semibold mb-3">Organization Details</h2>
+                <div className="card overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="text-left text-slate-500 border-b">
+                        <th className="py-2 pr-4">Organization</th>
+                        <th className="py-2 pr-4">Plan</th>
+                        <th className="py-2 pr-4">Projects</th>
+                        <th className="py-2 pr-4">Tasks</th>
+                        <th className="py-2 pr-4">Members</th>
+                        <th className="py-2 pr-4">Owner</th>
+                        <th className="py-2 pr-4">Last login</th>
+                        <th className="py-2 pr-4">Revenue</th>
+                        <th className="py-2">Status</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {orgDetails.length === 0 ? (
+                        <tr>
+                          <td colSpan={9} className="py-4 text-slate-500 text-center">No organizations yet.</td>
+                        </tr>
+                      ) : orgDetails.map(org => (
+                        <tr key={org.id} className="border-b border-slate-100">
+                          <td className="py-2 pr-4 font-medium">{org.name}</td>
+                          <td className="py-2 pr-4"><Badge label={org.plan} map={ROLE_BADGE} /></td>
+                          <td className="py-2 pr-4">{org.projectCount}</td>
+                          <td className="py-2 pr-4">{org.taskCount}</td>
+                          <td className="py-2 pr-4">{org.memberCount}</td>
+                          <td className="py-2 pr-4 text-slate-600">{org.ownerEmail}</td>
+                          <td className="py-2 pr-4 text-slate-500">{fmtDate(org.lastLoginAt)}</td>
+                          <td className="py-2 pr-4">{fmtMoney(org.revenue)}</td>
+                          <td className="py-2"><Badge label={org.status} map={ROLE_BADGE} /></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {tab === 'Revenue' && revenue && (
+            <div className="space-y-6">
+              <div>
+                <h2 className="text-lg font-semibold mb-3">Revenue Dashboard</h2>
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  <div className="card">
+                    <div className="text-sm text-slate-500">Monthly Revenue</div>
+                    <div className="text-2xl font-bold mt-1 text-green-700">{fmtMoney(revenue.monthlyRevenue)}</div>
+                  </div>
+                  <div className="card">
+                    <div className="text-sm text-slate-500">Yearly Revenue</div>
+                    <div className="text-2xl font-bold mt-1 text-green-700">{fmtMoney(revenue.yearlyRevenue)}</div>
+                  </div>
+                  <div className="card">
+                    <div className="text-sm text-slate-500">Active Subscriptions</div>
+                    <div className="text-2xl font-bold mt-1">{revenue.activeSubscriptions}</div>
+                  </div>
+                  <div className="card">
+                    <div className="text-sm text-slate-500">Subscription Growth</div>
+                    <div className="text-2xl font-bold mt-1">
+                      {revenue.subscriptionGrowthPercent >= 0 ? '+' : ''}{revenue.subscriptionGrowthPercent}%
+                    </div>
+                    <div className="text-xs text-slate-400 mt-1">vs 12 months ago</div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid md:grid-cols-2 gap-6">
+                <div className="card">
+                  <h3 className="font-semibold mb-4">Monthly Revenue (last 12 months)</h3>
+                  <BarChart data={revenue.monthlyTrend} valueKey="revenue" labelKey="label" color="bg-green-500" />
+                </div>
+                <div className="card">
+                  <h3 className="font-semibold mb-4">Subscription Growth (new paid orgs / month)</h3>
+                  <BarChart
+                    data={revenue.subscriptionGrowth}
+                    valueKey="newSubscriptions"
+                    labelKey="label"
+                    color="bg-brand-500"
+                  />
+                </div>
+              </div>
             </div>
           )}
 

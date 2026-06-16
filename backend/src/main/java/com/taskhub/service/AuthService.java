@@ -38,10 +38,12 @@ public class AuthService {
                 .role(User.Role.USER)
                 .build());
         organizations.ensureForOwner(u);
+        touchLastLogin(u);
         return new AuthResponse(jwt.generateToken(u.getId(), u.getEmail()),
-                UserDto.of(u, organizations.canAccessOrganizationPanel(u)));
+                organizations.toUserDto(u));
     }
 
+    @Transactional
     public AuthResponse login(LoginRequest req) {
         User u = users.findByEmail(req.email())
                 .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Invalid credentials"));
@@ -49,14 +51,21 @@ public class AuthService {
                 !encoder.matches(req.password(), u.getPasswordHash())) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Invalid credentials");
         }
+        touchLastLogin(u);
         return new AuthResponse(jwt.generateToken(u.getId(), u.getEmail()),
-                UserDto.of(u, organizations.canAccessOrganizationPanel(u)));
+                organizations.toUserDto(u));
     }
 
     @Transactional
     public AuthResponse googleLogin(GoogleLoginRequest req) {
         User u = google.verifyAndUpsert(req.credential());
+        touchLastLogin(u);
         return new AuthResponse(jwt.generateToken(u.getId(), u.getEmail()),
-                UserDto.of(u, organizations.canAccessOrganizationPanel(u)));
+                organizations.toUserDto(u));
+    }
+
+    private void touchLastLogin(User u) {
+        u.setLastLoginAt(java.time.Instant.now());
+        users.save(u);
     }
 }

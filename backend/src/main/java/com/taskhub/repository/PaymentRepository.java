@@ -9,4 +9,5 @@ import java.util.Optional;
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
     Optional<Payment> findByTransactionUuid(String transactionUuid);
     List<Payment> findByUserIdOrderByCreatedAtDesc(Long userId);
+    List<Payment> findByStatusOrderByCompletedAtDesc(Payment.Status status);
 }

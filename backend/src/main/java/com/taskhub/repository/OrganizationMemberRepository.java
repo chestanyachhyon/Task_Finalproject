@@ -10,14 +10,20 @@ import java.util.Optional;
 
 public interface OrganizationMemberRepository extends JpaRepository<OrganizationMember, Long> {
 
-    List<OrganizationMember> findByOrganizationIdOrderByJoinedAtAsc(Long organizationId);
-
-    Optional<OrganizationMember> findByOrganizationIdAndUserId(Long organizationId, Long userId);
-
     boolean existsByOrganizationIdAndUserId(Long organizationId, Long userId);
 
     @Query("SELECT COUNT(m) FROM OrganizationMember m WHERE m.organization.id = :orgId")
     long countByOrganizationId(@Param("orgId") Long orgId);
 
-    Optional<OrganizationMember> findByUserId(Long userId);
+    @Query("SELECT m FROM OrganizationMember m JOIN FETCH m.organization WHERE m.user.id = :userId")
+    Optional<OrganizationMember> findByUserId(@Param("userId") Long userId);
+
+    @Query("SELECT m FROM OrganizationMember m JOIN FETCH m.organization JOIN FETCH m.user " +
+            "WHERE m.organization.id = :orgId AND m.user.id = :userId")
+    Optional<OrganizationMember> findByOrganizationIdAndUserId(@Param("orgId") Long orgId,
+                                                               @Param("userId") Long userId);
+
+    @Query("SELECT m FROM OrganizationMember m JOIN FETCH m.user WHERE m.organization.id = :orgId " +
+            "ORDER BY m.joinedAt ASC")
+    List<OrganizationMember> findByOrganizationIdOrderByJoinedAtAsc(@Param("orgId") Long orgId);
 }

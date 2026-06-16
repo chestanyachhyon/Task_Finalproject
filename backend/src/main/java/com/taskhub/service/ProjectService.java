@@ -20,11 +20,14 @@ public class ProjectService {
     private final ProjectRepository projects;
     private final ProjectMemberRepository members;
     private final ProjectInviteService inviteService;
+    private final OrganizationService organizationService;
 
     public ProjectService(ProjectRepository projects, ProjectMemberRepository members,
-                          ProjectInviteService inviteService) {
+                          ProjectInviteService inviteService,
+                          OrganizationService organizationService) {
         this.projects = projects; this.members = members;
         this.inviteService = inviteService;
+        this.organizationService = organizationService;
     }
 
     @Transactional(readOnly = true)
@@ -37,9 +40,11 @@ public class ProjectService {
         if (projects.findByKey(req.key()).isPresent()) {
             throw new ApiException(HttpStatus.CONFLICT, "Project key already exists");
         }
+        var org = organizationService.ensureForOwner(owner);
         Project p = projects.save(Project.builder()
                 .key(req.key().toUpperCase()).name(req.name())
-                .description(req.description()).owner(owner).build());
+                .description(req.description()).owner(owner)
+                .organization(org).build());
         members.save(ProjectMember.builder()
                 .project(p).user(owner).role(ProjectMember.Role.OWNER).build());
         return ProjectDto.of(p);

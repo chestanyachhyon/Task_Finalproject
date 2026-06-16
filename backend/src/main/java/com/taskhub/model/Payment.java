@@ -16,9 +16,24 @@ public class Payment {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id")
     private User user;
+
+    /** Email for guest checkout before account exists. */
+    @Column(name = "payer_email", length = 320)
+    private String payerEmail;
+
+    @Column(name = "organization_name")
+    private String organizationName;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "organization_id")
+    private Organization organization;
+
+    @Column(name = "guest_checkout", nullable = false)
+    @Builder.Default
+    private boolean guestCheckout = false;
 
     @Column(name = "transaction_uuid", nullable = false, unique = true, length = 64)
     private String transactionUuid;

@@ -53,6 +53,93 @@ public class EmailService {
 
     public record EmailSendResult(boolean sent, String failureReason) {}
 
+    public EmailSendResult sendTemporaryPassword(String toEmail, String userName, String tempPassword) {
+        if (!isConfigured()) {
+            log.warn("Temporary password email NOT sent (mail not configured) → {}", toEmail);
+            return new EmailSendResult(false,
+                    "SMTP is not configured. Add backend/application-local.yml (see application-local.yml.example).");
+        }
+        try {
+            var message = mailSender.createMimeMessage();
+            var helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setFrom(new InternetAddress(fromAddress, "TaskHub Pro"));
+            helper.setTo(toEmail);
+            helper.setSubject("Your TaskHub Pro temporary password");
+            helper.setText(buildTempPasswordHtml(userName, tempPassword), true);
+            mailSender.send(message);
+            log.info("Temporary password email sent to {}", toEmail);
+            return new EmailSendResult(true, null);
+        } catch (Exception e) {
+            log.error("Failed to send temporary password email to {}: {}", toEmail, e.getMessage());
+            String reason = e.getMessage() != null && e.getMessage().toLowerCase().contains("auth")
+                    ? "Gmail rejected the App Password. Update application-local.yml and restart the backend."
+                    : "Email send failed: " + e.getMessage();
+            return new EmailSendResult(false, reason);
+        }
+    }
+
+    private String buildTempPasswordHtml(String userName, String tempPassword) {
+        String loginUrl = baseUrl() + "/login";
+        return """
+                <div style="font-family:sans-serif;max-width:520px;margin:0 auto;color:#1e293b;">
+                  <h2 style="color:#2563eb;">TaskHub Pro — Password reset</h2>
+                  <p>Hi %s,</p>
+                  <p>You requested a temporary password. Use it to sign in, then change your password in <strong>Profile</strong>.</p>
+                  <p style="background:#f1f5f9;padding:16px;border-radius:8px;font-size:18px;font-family:monospace;letter-spacing:1px;">
+                    <strong>%s</strong>
+                  </p>
+                  <p style="margin:28px 0;">
+                    <a href="%s" style="background:#2563eb;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;">Sign in</a>
+                  </p>
+                  <p style="font-size:12px;color:#94a3b8;">If you did not request this, contact support or sign in with Google if your account uses it.</p>
+                </div>
+                """.formatted(userName, tempPassword, loginUrl);
+    }
+
+    public EmailSendResult sendWelcomeCredentials(String toEmail, String userName,
+                                                  String password, String organizationName) {
+        if (!isConfigured()) {
+            log.warn("Welcome credentials email NOT sent (mail not configured) → {}", toEmail);
+            return new EmailSendResult(false,
+                    "SMTP is not configured. Add backend/application-local.yml (see application-local.yml.example).");
+        }
+        try {
+            var message = mailSender.createMimeMessage();
+            var helper = new MimeMessageHelper(message, true, "UTF-8");
+            helper.setFrom(new InternetAddress(fromAddress, "TaskHub Pro"));
+            helper.setTo(toEmail);
+            helper.setSubject("Welcome to TaskHub Pro — your organization account");
+            helper.setText(buildWelcomeHtml(userName, toEmail, password, organizationName), true);
+            mailSender.send(message);
+            log.info("Welcome credentials email sent to {}", toEmail);
+            return new EmailSendResult(true, null);
+        } catch (Exception e) {
+            log.error("Failed to send welcome email to {}: {}", toEmail, e.getMessage());
+            return new EmailSendResult(false, "Email send failed: " + e.getMessage());
+        }
+    }
+
+    private String buildWelcomeHtml(String userName, String email, String password, String orgName) {
+        String loginUrl = baseUrl() + "/login";
+        String orgPanelUrl = baseUrl() + "/organization";
+        return """
+                <div style="font-family:sans-serif;max-width:520px;margin:0 auto;color:#1e293b;">
+                  <h2 style="color:#2563eb;">Welcome to TaskHub Pro</h2>
+                  <p>Hi %s,</p>
+                  <p>Your organization <strong>%s</strong> is ready. Use these credentials to sign in:</p>
+                  <p style="background:#f1f5f9;padding:16px;border-radius:8px;font-size:14px;">
+                    Email: <strong>%s</strong><br/>
+                    Password: <strong style="font-family:monospace;font-size:16px;">%s</strong>
+                  </p>
+                  <p style="color:#64748b;font-size:14px;">Change your password in Profile after signing in.</p>
+                  <p style="margin:28px 0;">
+                    <a href="%s" style="background:#2563eb;color:#fff;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;margin-right:8px;">Sign in</a>
+                    <a href="%s" style="background:#fff;color:#2563eb;padding:12px 24px;border-radius:8px;text-decoration:none;font-weight:600;border:1px solid #bfdbfe;">Organization panel</a>
+                  </p>
+                </div>
+                """.formatted(userName, orgName, email, password, loginUrl, orgPanelUrl);
+    }
+
     public EmailSendResult sendProjectInvite(String toEmail, String projectName, String inviterName,
                                              String acceptUrl, String declineUrl) {
         if (!isConfigured()) {

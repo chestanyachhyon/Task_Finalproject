@@ -25,9 +25,29 @@ public class PaymentController {
         return payments.quote(teamSize);
     }
 
+    @GetMapping("/guest/quote")
+    public QuoteDto guestQuote(@RequestParam int teamSize) {
+        return payments.quote(teamSize);
+    }
+
     @GetMapping("/config")
     public PaymentConfigDto config() {
         return payments.getConfig();
+    }
+
+    @PostMapping("/guest/initiate")
+    public EsewaFormDto guestInitiate(@Valid @RequestBody GuestInitiatePaymentRequest req) {
+        return payments.initiateGuest(req);
+    }
+
+    @PostMapping("/guest/verify")
+    public GuestPaymentResultDto guestVerify(@Valid @RequestBody VerifyPaymentRequest req) {
+        return payments.verifyGuestCallback(req.data());
+    }
+
+    @PostMapping("/guest/{transactionUuid}/demo-complete")
+    public GuestPaymentResultDto guestDemoComplete(@PathVariable String transactionUuid) {
+        return payments.demoCompleteGuest(transactionUuid);
     }
 
     @PostMapping("/initiate")

@@ -2,6 +2,7 @@ import { Routes, Route, Navigate } from 'react-router-dom'
 import { useAuth } from './context/AuthContext'
 import Landing from './pages/Landing'
 import Login from './pages/Login'
+import ForgotPassword from './pages/ForgotPassword'
 import Dashboard from './pages/Dashboard'
 import Projects from './pages/Projects'
 import ProjectDetail from './pages/ProjectDetail'
@@ -9,6 +10,7 @@ import PersonalPinGate from './components/PersonalPinGate'
 import Calendar from './pages/Calendar'
 import Notifications from './pages/Notifications'
 import Profile from './pages/Profile'
+import Organization from './pages/Organization'
 import Invites from './pages/Invites'
 import AcceptInvite from './pages/AcceptInvite'
 import DeclineInvite from './pages/DeclineInvite'
@@ -31,11 +33,18 @@ function AdminOnly({ children }) {
   return children
 }
 
+function OrgPaidOnly({ children }) {
+  const { user } = useAuth()
+  if (!user?.canAccessOrganization) return <Navigate to="/dashboard" replace />
+  return children
+}
+
 export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/login" element={<Login />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/invites/accept/:token" element={<AcceptInvite />} />
       <Route path="/invites/decline/:token" element={<DeclineInvite />} />
       <Route path="/payment/success" element={<PaymentSuccess />} />
@@ -49,6 +58,7 @@ export default function App() {
         <Route path="/calendar" element={<Calendar />} />
         <Route path="/notifications" element={<Notifications />} />
         <Route path="/profile" element={<Profile />} />
+        <Route path="/organization" element={<OrgPaidOnly><Organization /></OrgPaidOnly>} />
         <Route path="/admin" element={<AdminOnly><Admin /></AdminOnly>} />
         <Route path="/checkout" element={<Checkout />} />
       </Route>

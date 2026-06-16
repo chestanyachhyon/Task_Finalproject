@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import api from '../api/client'
 
 export default function PaymentSuccess() {
   const [searchParams] = useSearchParams()
+  const navigate = useNavigate()
   const [loading, setLoading] = useState(true)
   const [result, setResult] = useState(null)
   const [error, setError] = useState('')
+  const [guest, setGuest] = useState(false)
 
   useEffect(() => {
     const data = searchParams.get('data')
@@ -17,10 +19,21 @@ export default function PaymentSuccess() {
     }
 
     const token = localStorage.getItem('th_token')
-    if (!token) {
-      sessionStorage.setItem('th_payment_data', data)
-      setError('Please sign in to complete payment verification.')
-      setLoading(false)
+    const isGuestCheckout = sessionStorage.getItem('th_guest_checkout') === '1'
+
+    if (isGuestCheckout || !token) {
+      setGuest(true)
+      api.post('/payments/guest/verify', { data })
+        .then(r => {
+          setResult(r.data)
+          if (r.data.status === 'COMPLETE' && r.data.token) {
+            localStorage.setItem('th_token', r.data.token)
+            localStorage.setItem('th_user', JSON.stringify(r.data.user))
+            sessionStorage.removeItem('th_guest_checkout')
+          }
+        })
+        .catch(e => setError(e.response?.data?.message || 'Payment verification failed'))
+        .finally(() => setLoading(false))
       return
     }
 
@@ -55,14 +68,27 @@ export default function PaymentSuccess() {
             <div className="text-5xl">✓</div>
             <h1 className="text-2xl font-bold text-green-700">Payment successful</h1>
             <p className="text-slate-600">{result.message}</p>
+            {guest && (
+              <p className="text-sm text-slate-600">
+                {result.credentialsEmailed
+                  ? 'Login credentials have been sent to your email. You are now signed in.'
+                  : 'Your account was created but the email could not be sent. Change your password in Profile after signing in.'}
+              </p>
+            )}
             <div className="text-sm text-slate-500 space-y-1">
               <p>Plan: <strong>{result.plan}</strong> ({result.teamSize} users)</p>
-              <p>Amount: Rs. {Number(result.totalAmount).toLocaleString('en-NP')}</p>
+              {result.totalAmount != null && (
+                <p>Amount: Rs. {Number(result.totalAmount).toLocaleString('en-NP')}</p>
+              )}
               {result.esewaRefId && <p>Ref: {result.esewaRefId}</p>}
             </div>
-            <Link to="/dashboard" className="btn-primary inline-block mt-4 px-6 py-2.5">
-              Go to dashboard
-            </Link>
+            <button
+              type="button"
+              onClick={() => navigate(guest ? '/organization' : '/dashboard')}
+              className="btn-primary inline-block mt-4 px-6 py-2.5"
+            >
+              {guest ? 'Go to organization panel' : 'Go to dashboard'}
+            </button>
           </>
         ) : (
           <>
@@ -75,8 +101,8 @@ export default function PaymentSuccess() {
               <p className="text-xs text-slate-400">Transaction: {result.transactionUuid}</p>
             )}
             <div className="flex flex-col gap-2 mt-4">
-              <Link to="/checkout" className="btn-primary px-6 py-2.5">Try again</Link>
-              <Link to="/dashboard" className="text-sm text-brand-600 hover:underline">Dashboard</Link>
+              <Link to={guest ? '/login' : '/checkout'} className="btn-primary px-6 py-2.5">Try again</Link>
+              <Link to="/login" className="text-sm text-brand-600 hover:underline">Sign in</Link>
             </div>
           </>
         )}

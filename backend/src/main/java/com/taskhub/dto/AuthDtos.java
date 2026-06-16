@@ -19,6 +19,14 @@ public class AuthDtos {
     /** Google sends the ID token in `credential` */
     public record GoogleLoginRequest(@NotBlank String credential) {}
 
+    public record ForgotPasswordRequest(@Email @NotBlank String email) {}
+
+    public record ForgotPasswordResponse(String message, boolean emailSent) {}
+
+    public record ChangePasswordRequest(
+            @NotBlank String currentPassword,
+            @NotBlank @Size(min = 6, max = 64) String newPassword) {}
+
     public record AuthResponse(String token, UserDto user) {}
 
     public record UserDto(
@@ -27,19 +35,27 @@ public class AuthDtos {
             String name,
             String avatarUrl,
             String role,
+            boolean hasPassword,
             String subscriptionPlan,
             Integer subscriptionTeamSize,
-            java.time.Instant subscriptionExpiresAt) {
+            java.time.Instant subscriptionExpiresAt,
+            boolean canAccessOrganization) {
         public static UserDto of(User u) {
+            return of(u, false);
+        }
+
+        public static UserDto of(User u, boolean canAccessOrganization) {
             return new UserDto(
                     u.getId(),
                     u.getEmail(),
                     u.getName(),
                     u.getAvatarUrl(),
                     u.getRole().name(),
+                    u.getPasswordHash() != null,
                     u.getSubscriptionPlan() != null ? u.getSubscriptionPlan() : "FREE",
                     u.getSubscriptionTeamSize() != null ? u.getSubscriptionTeamSize() : 3,
-                    u.getSubscriptionExpiresAt());
+                    u.getSubscriptionExpiresAt(),
+                    canAccessOrganization);
         }
     }
 }

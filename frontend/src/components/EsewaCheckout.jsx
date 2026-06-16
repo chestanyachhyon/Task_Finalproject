@@ -34,7 +34,7 @@ export function SandboxCredentialsNotice({ className = '' }) {
   )
 }
 
-export function EsewaPaymentActions({ form, demoMode, onDemoComplete, onError }) {
+export function EsewaPaymentActions({ form, demoMode, onDemoComplete, onError, guestCheckout = false }) {
   const navigate = useNavigate()
 
   function handleOpenEsewa() {
@@ -47,8 +47,18 @@ export function EsewaPaymentActions({ form, demoMode, onDemoComplete, onError })
 
   async function completeDemo() {
     try {
-      const { data } = await api.post(`/payments/${form.transactionUuid}/demo-complete`)
+      const path = guestCheckout
+        ? `/payments/guest/${form.transactionUuid}/demo-complete`
+        : `/payments/${form.transactionUuid}/demo-complete`
+      const { data } = await api.post(path)
       onDemoComplete?.(data)
+      if (guestCheckout && data.token) {
+        localStorage.setItem('th_token', data.token)
+        localStorage.setItem('th_user', JSON.stringify(data.user))
+        sessionStorage.removeItem('th_guest_checkout')
+        navigate('/organization')
+        return
+      }
       navigate('/dashboard')
     } catch (e) {
       onError?.(e.response?.data?.message || 'Demo payment failed')

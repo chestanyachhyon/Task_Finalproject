@@ -11,6 +11,10 @@ export default function Profile() {
   const [confirmPin, setConfirmPin] = useState('')
   const [currentPin, setCurrentPin] = useState('')
   const [busy, setBusy] = useState(false)
+  const [currentPassword, setCurrentPassword] = useState('')
+  const [newPassword, setNewPassword] = useState('')
+  const [confirmPassword, setConfirmPassword] = useState('')
+  const [passwordBusy, setPasswordBusy] = useState(false)
 
   useEffect(() => {
     api.get('/users/me/personal-pin/status')
@@ -41,6 +45,29 @@ export default function Profile() {
     } finally { setBusy(false) }
   }
 
+  async function changePassword(e) {
+    e.preventDefault()
+    if (newPassword !== confirmPassword) {
+      toast.error('New passwords do not match')
+      return
+    }
+    setPasswordBusy(true)
+    try {
+      await api.post('/users/me/password', {
+        currentPassword,
+        newPassword,
+      })
+      toast.success('Password updated')
+      setCurrentPassword('')
+      setNewPassword('')
+      setConfirmPassword('')
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to change password')
+    } finally {
+      setPasswordBusy(false)
+    }
+  }
+
   if (!user) return null
   return (
     <div className="max-w-md space-y-4">
@@ -69,6 +96,61 @@ export default function Profile() {
         </div>
         <Link to="/checkout" className="btn-secondary text-center block">Upgrade / renew plan</Link>
         <button onClick={logout} className="btn-danger">Sign out</button>
+      </div>
+
+      <div className="card space-y-3">
+        <h2 className="font-semibold">Password</h2>
+        {user.hasPassword === false ? (
+          <p className="text-sm text-slate-600">
+            This account uses Google sign-in only. Use{' '}
+            <Link to="/forgot-password" className="text-brand-600 hover:underline">Forgot password</Link>
+            {' '}on the login page with your email to set a password for email login.
+          </p>
+        ) : (
+          <>
+            <p className="text-sm text-slate-600">
+              Change your sign-in password. If you received a temporary password by email, enter it as the current password.
+            </p>
+            <form onSubmit={changePassword} className="space-y-3">
+              <div>
+                <label className="label">Current password</label>
+                <input
+                  type="password"
+                  className="input"
+                  value={currentPassword}
+                  onChange={e => setCurrentPassword(e.target.value)}
+                  required
+                  minLength={6}
+                />
+              </div>
+              <div>
+                <label className="label">New password</label>
+                <input
+                  type="password"
+                  className="input"
+                  value={newPassword}
+                  onChange={e => setNewPassword(e.target.value)}
+                  required
+                  minLength={6}
+                />
+              </div>
+              <div>
+                <label className="label">Confirm new password</label>
+                <input
+                  type="password"
+                  className="input"
+                  value={confirmPassword}
+                  onChange={e => setConfirmPassword(e.target.value)}
+                  required
+                  minLength={6}
+                />
+              </div>
+              <button type="submit" disabled={passwordBusy} className="btn-primary">
+                {passwordBusy ? '…' : 'Change password'}
+              </button>
+            </form>
+          </>
+        )}
       </div>
 
       <div className="card space-y-3">

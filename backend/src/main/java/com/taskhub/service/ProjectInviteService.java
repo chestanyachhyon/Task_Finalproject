@@ -37,17 +37,20 @@ public class ProjectInviteService implements ApplicationRunner {
     private final UserRepository users;
     private final EmailService email;
     private final NotificationService notifications;
+    private final OrganizationService organizationService;
 
     public ProjectInviteService(ProjectInviteRepository invites,
                                 ProjectMemberRepository members,
                                 UserRepository users,
                                 EmailService email,
-                                NotificationService notifications) {
+                                NotificationService notifications,
+                                OrganizationService organizationService) {
         this.invites = invites;
         this.members = members;
         this.users = users;
         this.email = email;
         this.notifications = notifications;
+        this.organizationService = organizationService;
     }
 
     @Override
@@ -75,6 +78,8 @@ public class ProjectInviteService implements ApplicationRunner {
     @Transactional
     public InviteSentResponse inviteByEmail(Project project, User inviter, String rawEmail) {
         String emailAddr = rawEmail.trim().toLowerCase();
+
+        organizationService.checkCanAddMember(project.getOwner(), emailAddr);
 
         if (members.findByProjectId(project.getId()).stream()
                 .anyMatch(m -> m.getUser().getEmail().equalsIgnoreCase(emailAddr))) {
@@ -177,6 +182,7 @@ public class ProjectInviteService implements ApplicationRunner {
 
         Project project = inv.getProject();
         if (!members.existsByProjectIdAndUserId(project.getId(), user.getId())) {
+            organizationService.enrollOnProjectAccept(project.getOwner(), user);
             members.save(ProjectMember.builder()
                     .project(project)
                     .user(user)

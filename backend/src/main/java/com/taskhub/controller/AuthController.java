@@ -2,6 +2,7 @@ package com.taskhub.controller;
 
 import com.taskhub.dto.AuthDtos.*;
 import com.taskhub.service.AuthService;
+import com.taskhub.service.PasswordService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
 
@@ -10,7 +11,12 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final AuthService auth;
-    public AuthController(AuthService auth) { this.auth = auth; }
+    private final PasswordService passwords;
+
+    public AuthController(AuthService auth, PasswordService passwords) {
+        this.auth = auth;
+        this.passwords = passwords;
+    }
 
     @PostMapping("/register")
     public AuthResponse register(@Valid @RequestBody RegisterRequest req) { return auth.register(req); }
@@ -20,4 +26,9 @@ public class AuthController {
 
     @PostMapping("/google")
     public AuthResponse google(@Valid @RequestBody GoogleLoginRequest req) { return auth.googleLogin(req); }
+
+    @PostMapping("/forgot-password")
+    public ForgotPasswordResponse forgotPassword(@Valid @RequestBody ForgotPasswordRequest req) {
+        return passwords.forgotPassword(req);
+    }
 }

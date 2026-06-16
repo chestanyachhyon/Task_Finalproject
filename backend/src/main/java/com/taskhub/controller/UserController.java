@@ -1,8 +1,12 @@
 package com.taskhub.controller;
 
+import com.taskhub.dto.AuthDtos.ChangePasswordRequest;
 import com.taskhub.dto.AuthDtos.UserDto;
 import com.taskhub.dto.PersonalPinDtos.*;
+import com.taskhub.model.User;
 import com.taskhub.security.CurrentUser;
+import com.taskhub.service.OrganizationService;
+import com.taskhub.service.PasswordService;
 import com.taskhub.service.PersonalPinService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.*;
@@ -13,14 +17,28 @@ public class UserController {
 
     private final CurrentUser current;
     private final PersonalPinService pinService;
+    private final PasswordService passwordService;
+    private final OrganizationService organizationService;
 
-    public UserController(CurrentUser current, PersonalPinService pinService) {
+    public UserController(CurrentUser current, PersonalPinService pinService,
+                          PasswordService passwordService,
+                          OrganizationService organizationService) {
         this.current = current;
         this.pinService = pinService;
+        this.passwordService = passwordService;
+        this.organizationService = organizationService;
     }
 
     @GetMapping("/me")
-    public UserDto me() { return UserDto.of(current.get()); }
+    public UserDto me() {
+        User user = current.get();
+        return UserDto.of(user, organizationService.canAccessOrganizationPanel(user));
+    }
+
+    @PostMapping("/me/password")
+    public void changePassword(@Valid @RequestBody ChangePasswordRequest req) {
+        passwordService.changePassword(current.get(), req);
+    }
 
     @GetMapping("/me/personal-pin/status")
     public PinStatusResponse pinStatus() {

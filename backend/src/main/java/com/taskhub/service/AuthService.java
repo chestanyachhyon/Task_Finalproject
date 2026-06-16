@@ -17,11 +17,13 @@ public class AuthService {
     private final PasswordEncoder encoder;
     private final JwtUtil jwt;
     private final GoogleOAuthService google;
+    private final OrganizationService organizations;
 
     public AuthService(UserRepository users, PasswordEncoder encoder,
-                       JwtUtil jwt, GoogleOAuthService google) {
+                       JwtUtil jwt, GoogleOAuthService google,
+                       OrganizationService organizations) {
         this.users = users; this.encoder = encoder; this.jwt = jwt;
-        this.google = google;
+        this.google = google; this.organizations = organizations;
     }
 
     @Transactional
@@ -35,7 +37,9 @@ public class AuthService {
                 .passwordHash(encoder.encode(req.password()))
                 .role(User.Role.USER)
                 .build());
-        return new AuthResponse(jwt.generateToken(u.getId(), u.getEmail()), UserDto.of(u));
+        organizations.ensureForOwner(u);
+        return new AuthResponse(jwt.generateToken(u.getId(), u.getEmail()),
+                UserDto.of(u, organizations.canAccessOrganizationPanel(u)));
     }
 
     public AuthResponse login(LoginRequest req) {
@@ -45,12 +49,14 @@ public class AuthService {
                 !encoder.matches(req.password(), u.getPasswordHash())) {
             throw new ApiException(HttpStatus.UNAUTHORIZED, "Invalid credentials");
         }
-        return new AuthResponse(jwt.generateToken(u.getId(), u.getEmail()), UserDto.of(u));
+        return new AuthResponse(jwt.generateToken(u.getId(), u.getEmail()),
+                UserDto.of(u, organizations.canAccessOrganizationPanel(u)));
     }
 
     @Transactional
     public AuthResponse googleLogin(GoogleLoginRequest req) {
         User u = google.verifyAndUpsert(req.credential());
-        return new AuthResponse(jwt.generateToken(u.getId(), u.getEmail()), UserDto.of(u));
+        return new AuthResponse(jwt.generateToken(u.getId(), u.getEmail()),
+                UserDto.of(u, organizations.canAccessOrganizationPanel(u)));
     }
 }

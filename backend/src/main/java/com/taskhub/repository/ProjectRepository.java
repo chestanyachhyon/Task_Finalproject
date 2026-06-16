@@ -21,4 +21,8 @@ public interface ProjectRepository extends JpaRepository<Project, Long> {
 
     @Query("select p from Project p join fetch p.owner order by p.createdAt desc")
     List<Project> findAllWithOwner();
+
+    List<Project> findByOwnerIdOrderByCreatedAtDesc(Long ownerId);
+
+    List<Project> findByOrganizationIdOrderByCreatedAtDesc(Long organizationId);
 }

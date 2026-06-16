@@ -13,6 +13,23 @@ public class PaymentDtos {
     public record InitiatePaymentRequest(
             @Min(1) @Max(500) int teamSize) {}
 
+    public record GuestInitiatePaymentRequest(
+            @jakarta.validation.constraints.Email @NotBlank String email,
+            @NotBlank String organizationName,
+            @Min(4) @Max(500) int teamSize) {}
+
+    public record GuestPaymentResultDto(
+            String transactionUuid,
+            String plan,
+            int teamSize,
+            java.math.BigDecimal totalAmount,
+            String status,
+            String esewaRefId,
+            String message,
+            boolean credentialsEmailed,
+            String token,
+            AuthDtos.UserDto user) {}
+
     public record EsewaFormDto(
             String formUrl,
             String amount,

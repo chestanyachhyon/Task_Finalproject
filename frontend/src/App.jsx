@@ -1,5 +1,6 @@
 import { Routes, Route, Navigate } from 'react-router-dom'
 import { useAuth } from './context/AuthContext'
+import { isPersonalAccount, isOrganizationAccount, defaultHomePath } from './utils/accountType'
 import Landing from './pages/Landing'
 import Login from './pages/Login'
 import ForgotPassword from './pages/ForgotPassword'
@@ -20,23 +21,47 @@ import PaymentSuccess from './pages/PaymentSuccess'
 import PaymentFailure from './pages/PaymentFailure'
 import Layout from './components/Layout'
 
+function LoadingScreen() {
+  return (
+    <div className="loading-screen">
+      <div className="loading-spinner" />
+      <p className="text-slate-500 text-sm font-medium">Loading TaskHub Pro…</p>
+    </div>
+  )
+}
+
 function Protected({ children }) {
   const { user, loading } = useAuth()
-  if (loading) return <div className="p-8 text-center text-slate-500">Loading…</div>
+  if (loading) return <LoadingScreen />
   if (!user) return <Navigate to="/login" replace />
   return children
 }
 
 function AdminOnly({ children }) {
   const { user } = useAuth()
-  if (user?.role !== 'ADMIN') return <Navigate to="/dashboard" replace />
+  if (user?.role !== 'ADMIN') return <Navigate to={defaultHomePath(user)} replace />
   return children
 }
 
 function OrgPaidOnly({ children }) {
   const { user } = useAuth()
-  if (!user?.canAccessOrganization && !user?.orgRole) return <Navigate to="/dashboard" replace />
+  if (!user?.canAccessOrganization && !user?.orgRole) {
+    return <Navigate to={defaultHomePath(user)} replace />
+  }
   return children
+}
+
+function OrganizationAccountOnly({ children }) {
+  const { user } = useAuth()
+  if (isPersonalAccount(user)) {
+    return <Navigate to="/personal" replace />
+  }
+  return children
+}
+
+function HomeRedirect() {
+  const { user } = useAuth()
+  return <Navigate to={defaultHomePath(user)} replace />
 }
 
 export default function App() {
@@ -50,17 +75,18 @@ export default function App() {
       <Route path="/payment/success" element={<PaymentSuccess />} />
       <Route path="/payment/failure" element={<PaymentFailure />} />
       <Route element={<Protected><Layout /></Protected>}>
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/projects" element={<Projects />} />
-        <Route path="/projects/:id" element={<ProjectDetail />} />
-        <Route path="/invites" element={<Invites />} />
+        <Route path="/home" element={<HomeRedirect />} />
+        <Route path="/dashboard" element={<OrganizationAccountOnly><Dashboard /></OrganizationAccountOnly>} />
+        <Route path="/projects" element={<OrganizationAccountOnly><Projects /></OrganizationAccountOnly>} />
+        <Route path="/projects/:id" element={<OrganizationAccountOnly><ProjectDetail /></OrganizationAccountOnly>} />
+        <Route path="/invites" element={<OrganizationAccountOnly><Invites /></OrganizationAccountOnly>} />
         <Route path="/personal" element={<PersonalPinGate />} />
         <Route path="/calendar" element={<Calendar />} />
         <Route path="/notifications" element={<Notifications />} />
         <Route path="/profile" element={<Profile />} />
-        <Route path="/organization" element={<OrgPaidOnly><Organization /></OrgPaidOnly>} />
+        <Route path="/organization" element={<OrganizationAccountOnly><OrgPaidOnly><Organization /></OrgPaidOnly></OrganizationAccountOnly>} />
         <Route path="/admin" element={<AdminOnly><Admin /></AdminOnly>} />
-        <Route path="/checkout" element={<Checkout />} />
+        <Route path="/checkout" element={<OrganizationAccountOnly><Checkout /></OrganizationAccountOnly>} />
       </Route>
       <Route path="*" element={<Navigate to="/" />} />
     </Routes>

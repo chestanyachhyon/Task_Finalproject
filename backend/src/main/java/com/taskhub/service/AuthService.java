@@ -31,16 +31,43 @@ public class AuthService {
         if (users.existsByEmail(req.email())) {
             throw new ApiException(HttpStatus.CONFLICT, "Email already registered");
         }
+
+        String accountType = normalizeAccountType(req.accountType());
+        if ("ORGANIZATION".equals(accountType)) {
+            String code = resolveOrganizationCode(req);
+            if (code == null) {
+                throw new ApiException(HttpStatus.BAD_REQUEST,
+                        "Organization code is required to join as a team member");
+            }
+            OrgCodePreviewDto preview = organizations.previewJoinCode(code);
+            if (!preview.valid()) {
+                throw new ApiException(HttpStatus.BAD_REQUEST,
+                        "Invalid or inactive organization code");
+            }
+        }
+
         User u = users.save(User.builder()
-                .email(req.email())
-                .name(req.name())
+                .email(req.email().trim().toLowerCase())
+                .name(req.name().trim())
                 .passwordHash(encoder.encode(req.password()))
                 .role(User.Role.USER)
+                .accountType("ORGANIZATION".equals(accountType)
+                        ? User.AccountType.ORGANIZATION
+                        : User.AccountType.PERSONAL)
                 .build());
-        organizations.ensureForOwner(u);
+
+        if ("ORGANIZATION".equals(accountType)) {
+            organizations.joinWithCode(u, resolveOrganizationCode(req));
+        }
+
         touchLastLogin(u);
         return new AuthResponse(jwt.generateToken(u.getId(), u.getEmail()),
                 organizations.toUserDto(u));
+    }
+
+    @Transactional(readOnly = true)
+    public OrgCodePreviewDto previewOrganizationCode(String code) {
+        return organizations.previewJoinCode(code);
     }
 
     @Transactional
@@ -62,6 +89,28 @@ public class AuthService {
         touchLastLogin(u);
         return new AuthResponse(jwt.generateToken(u.getId(), u.getEmail()),
                 organizations.toUserDto(u));
+    }
+
+    private String normalizeAccountType(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return "PERSONAL";
+        }
+        String type = raw.trim().toUpperCase();
+        if (!"PERSONAL".equals(type) && !"ORGANIZATION".equals(type)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "Account type must be PERSONAL or ORGANIZATION");
+        }
+        return type;
+    }
+
+    private String resolveOrganizationCode(RegisterRequest req) {
+        if (req.organizationCode() != null && !req.organizationCode().isBlank()) {
+            return req.organizationCode().trim();
+        }
+        if (req.inviteToken() != null && !req.inviteToken().isBlank()) {
+            return req.inviteToken().trim();
+        }
+        return null;
     }
 
     private void touchLastLogin(User u) {

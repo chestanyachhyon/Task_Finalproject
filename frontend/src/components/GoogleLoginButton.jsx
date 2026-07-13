@@ -2,6 +2,7 @@ import { GoogleLogin } from '@react-oauth/google'
 import { useAuth } from '../context/AuthContext'
 import toast from 'react-hot-toast'
 import { useNavigate } from 'react-router-dom'
+import { defaultHomePath } from '../utils/accountType'
 
 const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim() || ''
 
@@ -29,8 +30,8 @@ export default function GoogleLoginButton() {
             return
           }
           try {
-            await googleLogin(resp.credential)
-            nav('/dashboard')
+            const loggedInUser = await googleLogin(resp.credential)
+            nav(defaultHomePath(loggedInUser))
           } catch (e) {
             toast.error(e.response?.data?.message || 'Google login failed')
           }

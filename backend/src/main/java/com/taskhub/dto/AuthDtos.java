@@ -10,7 +10,12 @@ public class AuthDtos {
     public record RegisterRequest(
             @Email @NotBlank String email,
             @NotBlank @Size(min = 6, max = 64) String password,
-            @NotBlank String name) {}
+            @NotBlank String name,
+            @NotBlank String accountType,
+            String organizationCode,
+            String inviteToken) {}
+
+    public record OrgCodePreviewDto(String organizationName, String plan, boolean valid) {}
 
     public record LoginRequest(
             @Email @NotBlank String email,
@@ -27,6 +32,10 @@ public class AuthDtos {
             @NotBlank String currentPassword,
             @NotBlank @Size(min = 6, max = 64) String newPassword) {}
 
+    public record UpdateProfileRequest(
+            @NotBlank @Size(max = 100) String name,
+            @Size(max = 1024) String avatarUrl) {}
+
     public record AuthResponse(String token, UserDto user) {}
 
     public record UserDto(
@@ -40,12 +49,16 @@ public class AuthDtos {
             Integer subscriptionTeamSize,
             java.time.Instant subscriptionExpiresAt,
             boolean canAccessOrganization,
-            String orgRole) {
+            String orgRole,
+            String accountType) {
         public static UserDto of(User u) {
             return of(u, false, null);
         }
 
         public static UserDto of(User u, boolean canAccessOrganization, String orgRole) {
+            String accountType = u.getAccountType() != null
+                    ? u.getAccountType().name()
+                    : "PERSONAL";
             return new UserDto(
                     u.getId(),
                     u.getEmail(),
@@ -57,7 +70,8 @@ public class AuthDtos {
                     u.getSubscriptionTeamSize() != null ? u.getSubscriptionTeamSize() : 3,
                     u.getSubscriptionExpiresAt(),
                     canAccessOrganization,
-                    orgRole);
+                    orgRole,
+                    accountType);
         }
     }
 }

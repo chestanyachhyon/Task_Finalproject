@@ -3,9 +3,93 @@ import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import api from '../api/client'
 import toast from 'react-hot-toast'
+import SectionNav from '../components/SectionNav'
 
 const ROLES = ['MEMBER', 'TEAM_LEAD', 'ADMIN']
 const WORK_STATUS = ['TODO', 'IN_PROGRESS', 'DONE']
+
+const SECTION_DEFS = [
+  {
+    id: 'overview',
+    title: 'Overview',
+    subtitle: 'Org summary & join code',
+    icon: (
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75}
+          d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+      </svg>
+    ),
+  },
+  {
+    id: 'members',
+    title: 'Members',
+    subtitle: 'Team & roles',
+    icon: (
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75}
+          d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+      </svg>
+    ),
+  },
+  {
+    id: 'work',
+    title: 'Work',
+    subtitle: 'Assignments & progress',
+    icon: (
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75}
+          d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+      </svg>
+    ),
+  },
+  {
+    id: 'leave',
+    title: 'Leave',
+    subtitle: 'Requests & approvals',
+    icon: (
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75}
+          d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+      </svg>
+    ),
+  },
+  {
+    id: 'progress',
+    title: 'Progress',
+    subtitle: 'Member performance',
+    manageOnly: true,
+    icon: (
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75}
+          d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" />
+      </svg>
+    ),
+  },
+  {
+    id: 'report',
+    title: 'Report',
+    subtitle: 'Download summary',
+    manageOnly: true,
+    icon: (
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75}
+          d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+      </svg>
+    ),
+  },
+  {
+    id: 'projects',
+    title: 'Projects',
+    subtitle: 'Org project list',
+    ownerOnly: true,
+    icon: (
+      <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.75}
+          d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+      </svg>
+    ),
+  },
+]
 
 export default function OrganizationPanel() {
   const { user } = useAuth()
@@ -195,12 +279,11 @@ export default function OrganizationPanel() {
   const seatsLeft = org ? org.seatLimit - org.seatsUsed : 0
   const assignableMembers = members.filter(m => m.role !== 'OWNER')
 
-  const tabs = ['overview', 'members', 'work', 'leave']
-  if (canManage) tabs.push('progress', 'report')
-  if (isOwner) tabs.push('projects')
+  const sections = SECTION_DEFS.filter(s =>
+    (!s.manageOnly || canManage) && (!s.ownerOnly || isOwner))
 
   return (
-    <div className="max-w-5xl space-y-6">
+    <div className="max-w-6xl page-shell">
       <div>
         <h1 className="text-2xl font-bold">{org?.name || 'Organization Portal'}</h1>
         <p className="text-sm text-slate-500 mt-1">
@@ -230,23 +313,57 @@ export default function OrganizationPanel() {
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2 border-b border-slate-200">
-        {tabs.map(t => (
-          <button key={t} type="button" onClick={() => setTab(t)}
-            className={`px-4 py-2 text-sm font-medium capitalize border-b-2 -mb-px ${
-              tab === t ? 'border-brand-600 text-brand-700' : 'border-transparent text-slate-500'
-            }`}>{t}</button>
-        ))}
-      </div>
+      <div className="flex flex-col lg:flex-row gap-6 items-start">
+        <SectionNav sections={sections} active={tab} onSelect={setTab} />
 
+        <div className="flex-1 min-w-0 w-full space-y-4">
       {loading && <div className="text-slate-500">Loading…</div>}
 
-      {!loading && tab === 'overview' && overview && (
-        <div className="card space-y-2 text-sm text-slate-600">
-          <p>Organization members: {members.length}</p>
-          <p>Project members (all projects): {overview.totalProjectMembers}</p>
-          <p>Pending project invites: {overview.pendingProjectInvites}</p>
-          {isOwner && <Link to="/checkout" className="btn-secondary inline-block text-sm mt-2">Upgrade / renew</Link>}
+      {!loading && tab === 'overview' && (
+        <div className="space-y-4">
+          {org && isOwner && org.joinCode && (
+            <div className="card bg-brand-50 border-brand-200">
+              <h2 className="font-semibold text-brand-900 mb-2">Organization join code</h2>
+              <p className="text-sm text-slate-600 mb-3">
+                Share this code or invite link so team members can sign up and join your organization.
+              </p>
+              <div className="flex flex-wrap items-center gap-3">
+                <code className="text-lg font-mono font-bold tracking-wider text-brand-800 bg-white px-4 py-2 rounded-lg border">
+                  {org.joinCode}
+                </code>
+                <button
+                  type="button"
+                  className="btn-secondary text-sm"
+                  onClick={() => {
+                    navigator.clipboard.writeText(org.joinCode)
+                    toast.success('Code copied')
+                  }}
+                >
+                  Copy code
+                </button>
+                <button
+                  type="button"
+                  className="btn-secondary text-sm"
+                  onClick={() => {
+                    const link = `${window.location.origin}/login?mode=register&type=organization&orgCode=${encodeURIComponent(org.joinCode)}`
+                    navigator.clipboard.writeText(link)
+                    toast.success('Invite link copied')
+                  }}
+                >
+                  Copy invite link
+                </button>
+              </div>
+            </div>
+          )}
+
+          {overview && (
+            <div className="card space-y-2 text-sm text-slate-600">
+              <p>Organization members: {members.length}</p>
+              <p>Project members (all projects): {overview.totalProjectMembers}</p>
+              <p>Pending project invites: {overview.pendingProjectInvites}</p>
+              {isOwner && <Link to="/checkout" className="btn-secondary inline-block text-sm mt-2">Upgrade / renew</Link>}
+            </div>
+          )}
         </div>
       )}
 
@@ -481,6 +598,8 @@ export default function OrganizationPanel() {
           ))}
         </div>
       )}
+        </div>
+      </div>
     </div>
   )
 }

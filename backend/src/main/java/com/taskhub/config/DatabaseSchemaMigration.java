@@ -28,6 +28,8 @@ public class DatabaseSchemaMigration implements ApplicationRunner {
             migrateProjects();
             migrateUsers();
             migrateOrganizationMembers();
+            migrateOrganizationJoinCodes();
+            migrateUserAccountTypes();
             log.info("Database schema migration check complete");
         } catch (Exception e) {
             log.warn("Schema migration skipped or partial: {}", e.getMessage());
@@ -89,6 +91,40 @@ public class DatabaseSchemaMigration implements ApplicationRunner {
             log.info("Updated organization_members_role_check to include TEAM_LEAD");
         } catch (Exception e) {
             log.warn("organization_members role constraint migration failed: {}", e.getMessage());
+        }
+    }
+
+    private void migrateUserAccountTypes() {
+        addColumnIfMissing("users", "account_type",
+                "ALTER TABLE users ADD COLUMN account_type VARCHAR(16) NOT NULL DEFAULT 'PERSONAL'");
+        try {
+            jdbc.execute("""
+                    UPDATE users u SET account_type = 'ORGANIZATION'
+                    WHERE account_type = 'PERSONAL'
+                      AND (
+                        EXISTS (SELECT 1 FROM organization_members om WHERE om.user_id = u.id)
+                        OR EXISTS (SELECT 1 FROM organizations o WHERE o.owner_id = u.id)
+                        OR u.email IN ('demo@taskhub.local', 'admin@taskhub.local')
+                      )
+                    """);
+            log.info("Backfilled user account_type values");
+        } catch (Exception e) {
+            log.warn("User account_type migration failed: {}", e.getMessage());
+        }
+    }
+
+    private void migrateOrganizationJoinCodes() {
+        addColumnIfMissing("organizations", "join_code",
+                "ALTER TABLE organizations ADD COLUMN join_code VARCHAR(16)");
+        try {
+            jdbc.execute("""
+                    UPDATE organizations
+                    SET join_code = 'THUB-' || upper(substr(md5(id::text || name), 1, 6))
+                    WHERE join_code IS NULL OR join_code = ''
+                    """);
+            log.info("Backfilled organization join codes where missing");
+        } catch (Exception e) {
+            log.warn("Organization join code backfill failed: {}", e.getMessage());
         }
     }
 

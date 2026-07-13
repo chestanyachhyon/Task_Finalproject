@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../api/client'
+import PageHeader from '../components/PageHeader'
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
@@ -62,19 +63,22 @@ export default function Calendar() {
   const selectedEvents = selectedDate ? (eventsByDate[selectedDate] || []) : []
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap justify-between items-center gap-3">
-        <h1 className="text-2xl font-bold">Calendar</h1>
-        <div className="flex items-center gap-2">
-          <button type="button" onClick={prevMonth} className="btn-secondary px-3">←</button>
-          <span className="font-medium min-w-[10rem] text-center">{monthLabel}</span>
-          <button type="button" onClick={nextMonth} className="btn-secondary px-3">→</button>
-          <button type="button" onClick={goToday} className="btn-secondary text-sm">Today</button>
-        </div>
-      </div>
+    <div className="page-shell">
+      <PageHeader
+        title="Calendar"
+        subtitle="Project and personal deadlines in one view"
+        action={
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={prevMonth} className="btn-secondary px-3">←</button>
+            <span className="font-semibold min-w-[10rem] text-center text-slate-900">{monthLabel}</span>
+            <button type="button" onClick={nextMonth} className="btn-secondary px-3">→</button>
+            <button type="button" onClick={goToday} className="btn-primary text-sm">Today</button>
+          </div>
+        }
+      />
 
-      <p className="text-sm text-slate-600">
-        Shows due dates from project tasks and personal tasks (personal tasks appear after you unlock with your PIN).
+      <p className="text-sm text-slate-500 -mt-2">
+        Personal tasks appear after you unlock with your PIN.
       </p>
 
       <div className="card p-0 overflow-hidden">

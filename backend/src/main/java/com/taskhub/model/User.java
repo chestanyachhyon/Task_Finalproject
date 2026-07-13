@@ -54,7 +54,15 @@ public class User {
     @Column(name = "last_login_at")
     private Instant lastLoginAt;
 
+    /** Sign-up intent: personal tasks only, or team/organization features. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "account_type", nullable = false, length = 16)
+    @Builder.Default
+    private AccountType accountType = AccountType.PERSONAL;
+
     @PrePersist void onCreate() { if (createdAt == null) createdAt = Instant.now(); }
 
     public enum Role { USER, ADMIN }
+
+    public enum AccountType { PERSONAL, ORGANIZATION }
 }

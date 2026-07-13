@@ -13,9 +13,13 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     const token = localStorage.getItem('th_token')
     if (!token) { setLoading(false); return }
-    api.get('/users/me')
+    api.get('/users/me', { timeout: 8000 })
       .then(r => { setUser(r.data); localStorage.setItem('th_user', JSON.stringify(r.data)) })
-      .catch(() => logout())
+      .catch(() => {
+        localStorage.removeItem('th_token')
+        localStorage.removeItem('th_user')
+        setUser(null)
+      })
       .finally(() => setLoading(false))
   }, [])
 
@@ -28,14 +32,17 @@ export function AuthProvider({ children }) {
   async function login(email, password) {
     const { data } = await api.post('/auth/login', { email, password })
     persist(data)
+    return data.user
   }
-  async function register(email, password, name) {
-    const { data } = await api.post('/auth/register', { email, password, name })
+  async function register(payload) {
+    const { data } = await api.post('/auth/register', payload)
     persist(data)
+    return data.user
   }
   async function googleLogin(credential) {
     const { data } = await api.post('/auth/google', { credential })
     persist(data)
+    return data.user
   }
   function logout() {
     localStorage.removeItem('th_token')
@@ -44,8 +51,13 @@ export function AuthProvider({ children }) {
     setUser(null)
   }
 
+  function updateUser(next) {
+    localStorage.setItem('th_user', JSON.stringify(next))
+    setUser(next)
+  }
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, googleLogin, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, register, googleLogin, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   )

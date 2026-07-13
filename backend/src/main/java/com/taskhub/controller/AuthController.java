@@ -21,6 +21,11 @@ public class AuthController {
     @PostMapping("/register")
     public AuthResponse register(@Valid @RequestBody RegisterRequest req) { return auth.register(req); }
 
+    @GetMapping("/org-code/{code}")
+    public OrgCodePreviewDto previewOrgCode(@PathVariable String code) {
+        return auth.previewOrganizationCode(code);
+    }
+
     @PostMapping("/login")
     public AuthResponse login(@Valid @RequestBody LoginRequest req) { return auth.login(req); }
 

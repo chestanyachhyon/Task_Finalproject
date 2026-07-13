@@ -18,7 +18,8 @@ public class OrganizationDtos {
             int seatLimit,
             int seatsUsed,
             Instant subscriptionExpiresAt,
-            String orgRole) {}
+            String orgRole,
+            String joinCode) {}
 
     public record OrganizationOverviewDto(
             OrganizationDto organization,

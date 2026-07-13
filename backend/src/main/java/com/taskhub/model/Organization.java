@@ -31,6 +31,10 @@ public class Organization {
     @Column(name = "subscription_expires_at")
     private Instant subscriptionExpiresAt;
 
+    /** Shareable code for members to join this organization at signup. */
+    @Column(name = "join_code", unique = true, length = 16)
+    private String joinCode;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 

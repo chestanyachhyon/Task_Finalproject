@@ -2,6 +2,7 @@ package com.taskhub.service;
 
 import com.taskhub.config.JwtUtil;
 import com.taskhub.dto.AuthDtos.UserDto;
+import com.taskhub.dto.AuthDtos.OrgCodePreviewDto;
 import com.taskhub.dto.OrganizationDtos.*;
 import com.taskhub.dto.PaymentDtos.GuestPaymentResultDto;
 import com.taskhub.exception.ApiException;
@@ -70,6 +71,7 @@ public class OrganizationService {
                 .owner(owner)
                 .subscriptionPlan("FREE")
                 .seatLimit(3)
+                .joinCode(generateJoinCode())
                 .build());
         orgMembers.save(OrganizationMember.builder()
                 .organization(org)
@@ -88,6 +90,9 @@ public class OrganizationService {
         org.setSubscriptionPlan(payment.getPlan());
         org.setSeatLimit(payment.getTeamSize());
         org.setSubscriptionExpiresAt(Instant.now().plus(30, ChronoUnit.DAYS));
+        if (org.getJoinCode() == null || org.getJoinCode().isBlank()) {
+            org.setJoinCode(generateJoinCode());
+        }
         org = organizations.save(org);
 
         if (!orgMembers.existsByOrganizationIdAndUserId(org.getId(), owner.getId())) {
@@ -121,7 +126,11 @@ public class OrganizationService {
                 org.getId(), org.getName(), org.getSubscriptionPlan(),
                 org.getSeatLimit(), (int) seatsUsed, org.getSubscriptionExpiresAt(),
                 orgMembers.findByOrganizationIdAndUserId(org.getId(), user.getId())
-                        .map(m -> m.getRole().name()).orElse("MEMBER"));
+                        .map(m -> m.getRole().name()).orElse("MEMBER"),
+                orgMembers.findByOrganizationIdAndUserId(org.getId(), user.getId())
+                        .filter(m -> m.getRole() == OrganizationMember.Role.OWNER)
+                        .map(m -> org.getJoinCode())
+                        .orElse(null));
 
         List<Project> orgProjects = projects.findByOwnerIdOrderByCreatedAtDesc(org.getOwner().getId());
         int totalMembers = 0;
@@ -198,6 +207,7 @@ public class OrganizationService {
                     .name(req.name() != null && !req.name().isBlank() ? req.name().trim() : emailAddr)
                     .passwordHash(encoder.encode(plainPassword))
                     .role(User.Role.USER)
+                    .accountType(User.AccountType.ORGANIZATION)
                     .build());
             var sendResult = email.sendWelcomeCredentials(
                     emailAddr, memberUser.getName(), plainPassword, org.getName());
@@ -287,6 +297,7 @@ public class OrganizationService {
                 .name(emailAddr.split("@")[0])
                 .passwordHash(encoder.encode(plainPassword))
                 .role(User.Role.USER)
+                .accountType(User.AccountType.ORGANIZATION)
                 .subscriptionPlan(payment.getPlan())
                 .subscriptionTeamSize(payment.getTeamSize())
                 .subscriptionExpiresAt(Instant.now().plus(30, ChronoUnit.DAYS))
@@ -397,11 +408,72 @@ public class OrganizationService {
                 .orElse(null);
     }
 
+    @Transactional
+    public void joinWithCode(User user, String rawCode) {
+        String code = rawCode != null ? rawCode.trim() : "";
+        if (code.isBlank()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Organization code is required");
+        }
+        Organization org = organizations.findByJoinCodeIgnoreCase(code)
+                .orElseThrow(() -> new ApiException(HttpStatus.BAD_REQUEST, "Invalid organization code"));
+        if (!isPaidActive(org)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "This organization is not accepting new members. Ask the owner to renew the subscription.");
+        }
+        if (orgMembers.existsByOrganizationIdAndUserId(org.getId(), user.getId())) {
+            return;
+        }
+        if (organizations.findByOwnerId(user.getId()).filter(o -> o.getId().equals(org.getId())).isPresent()) {
+            return;
+        }
+        long seatsUsed = orgMembers.countByOrganizationId(org.getId());
+        if (seatsUsed >= org.getSeatLimit()) {
+            throw new ApiException(HttpStatus.BAD_REQUEST,
+                    "Organization seat limit reached. Ask the owner to upgrade the plan.");
+        }
+        orgMembers.save(OrganizationMember.builder()
+                .organization(org)
+                .user(user)
+                .role(OrganizationMember.Role.MEMBER)
+                .build());
+    }
+
+    @Transactional(readOnly = true)
+    public OrgCodePreviewDto previewJoinCode(String rawCode) {
+        String code = rawCode != null ? rawCode.trim() : "";
+        if (code.isBlank()) {
+            return new OrgCodePreviewDto(null, null, false);
+        }
+        return organizations.findByJoinCodeIgnoreCase(code)
+                .map(org -> new OrgCodePreviewDto(
+                        org.getName(),
+                        org.getSubscriptionPlan(),
+                        isPaidActive(org)))
+                .orElse(new OrgCodePreviewDto(null, null, false));
+    }
+
     private OrganizationDto toDto(Organization org, String role) {
         long seatsUsed = orgMembers.countByOrganizationId(org.getId());
+        String joinCode = "OWNER".equals(role) ? org.getJoinCode() : null;
         return new OrganizationDto(
                 org.getId(), org.getName(), org.getSubscriptionPlan(),
-                org.getSeatLimit(), (int) seatsUsed, org.getSubscriptionExpiresAt(), role);
+                org.getSeatLimit(), (int) seatsUsed, org.getSubscriptionExpiresAt(), role, joinCode);
+    }
+
+    private String generateJoinCode() {
+        SecureRandom random = new SecureRandom();
+        String chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        for (int attempt = 0; attempt < 30; attempt++) {
+            StringBuilder sb = new StringBuilder("THUB-");
+            for (int i = 0; i < 6; i++) {
+                sb.append(chars.charAt(random.nextInt(chars.length())));
+            }
+            String code = sb.toString();
+            if (organizations.findByJoinCodeIgnoreCase(code).isEmpty()) {
+                return code;
+            }
+        }
+        throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Could not generate organization code");
     }
 
     private boolean isSubscriptionExpired(Organization org) {

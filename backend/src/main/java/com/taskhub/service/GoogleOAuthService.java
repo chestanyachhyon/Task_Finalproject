@@ -68,6 +68,7 @@ public class GoogleOAuthService {
                     .orElseGet(() -> users.save(User.builder()
                             .email(email).name(name).googleId(googleId)
                             .avatarUrl(picture).role(User.Role.USER)
+                            .accountType(User.AccountType.PERSONAL)
                             .build()));
         } catch (ApiException e) {
             throw e;

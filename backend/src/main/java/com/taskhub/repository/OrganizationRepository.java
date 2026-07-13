@@ -12,4 +12,6 @@ public interface OrganizationRepository extends JpaRepository<Organization, Long
 
     @Query("SELECT o FROM Organization o JOIN FETCH o.owner ORDER BY o.createdAt DESC")
     List<Organization> findAllWithOwner();
+
+    Optional<Organization> findByJoinCodeIgnoreCase(String joinCode);
 }

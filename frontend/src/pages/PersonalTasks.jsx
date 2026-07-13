@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import api from '../api/client'
 import toast from 'react-hot-toast'
+import PageHeader from '../components/PageHeader'
 
 const CATEGORY_COLORS = {
   WORK: 'bg-blue-100 text-blue-700',
@@ -50,22 +51,25 @@ export default function PersonalTasks({ onLock, onChangePin }) {
   const visible = filter === 'ALL' ? items : items.filter(i => i.category === filter)
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap justify-between items-center gap-3">
-        <h1 className="text-2xl font-bold">Personal Tasks & Hobbies</h1>
-        <div className="flex gap-2">
-          {onChangePin && (
-            <button type="button" onClick={onChangePin} className="btn-secondary text-sm">
-              Change PIN
-            </button>
-          )}
-          {onLock && (
-            <button type="button" onClick={onLock} className="btn-secondary text-sm">
-              🔒 Lock
-            </button>
-          )}
-        </div>
-      </div>
+    <div className="page-shell">
+      <PageHeader
+        title="Personal Tasks"
+        subtitle="Private to-dos locked behind your PIN"
+        action={
+          <div className="flex gap-2">
+            {onChangePin && (
+              <button type="button" onClick={onChangePin} className="btn-secondary text-sm">
+                Change PIN
+              </button>
+            )}
+            {onLock && (
+              <button type="button" onClick={onLock} className="btn-secondary text-sm">
+                🔒 Lock
+              </button>
+            )}
+          </div>
+        }
+      />
 
       <form onSubmit={add} className="card grid grid-cols-1 md:grid-cols-6 gap-3 items-end">
         <div className="md:col-span-2">

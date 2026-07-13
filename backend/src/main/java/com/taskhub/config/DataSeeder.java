@@ -44,7 +44,9 @@ public class DataSeeder implements CommandLineRunner {
                 .email("demo@taskhub.local")
                 .name("Demo User")
                 .passwordHash(encoder.encode("demo1234"))
-                .role(User.Role.USER).build());
+                .role(User.Role.USER)
+                .accountType(User.AccountType.ORGANIZATION)
+                .build());
 
         Project p = projects.save(Project.builder()
                 .key("DEMO").name("Demo Project")
@@ -79,6 +81,7 @@ public class DataSeeder implements CommandLineRunner {
                 .name("Admin")
                 .passwordHash(encoder.encode("admin1234"))
                 .role(User.Role.ADMIN)
+                .accountType(User.AccountType.ORGANIZATION)
                 .build());
         System.out.println(">>> Admin account: admin@taskhub.local / admin1234");
     }

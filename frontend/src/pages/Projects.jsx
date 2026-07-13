@@ -2,16 +2,21 @@ import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../api/client'
 import toast from 'react-hot-toast'
+import PageHeader from '../components/PageHeader'
+import Modal from '../components/Modal'
 
 export default function Projects() {
   const [projects, setProjects] = useState([])
   const [showCreate, setShowCreate] = useState(false)
   const [form, setForm] = useState({ key: '', name: '', description: '' })
+  const [loading, setLoading] = useState(true)
 
   function load() {
+    setLoading(true)
     api.get('/projects')
       .then(r => setProjects(r.data))
       .catch(e => toast.error(e.response?.data?.message || 'Could not load projects'))
+      .finally(() => setLoading(false))
   }
   useEffect(load, [])
 
@@ -20,59 +25,106 @@ export default function Projects() {
     try {
       await api.post('/projects', form)
       toast.success('Project created')
-      setShowCreate(false); setForm({ key: '', name: '', description: '' }); load()
+      setShowCreate(false)
+      setForm({ key: '', name: '', description: '' })
+      load()
     } catch (e) {
       toast.error(e.response?.data?.message || 'Failed')
     }
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex justify-between items-center">
-        <h1 className="text-2xl font-bold">Projects</h1>
-        <button className="btn-primary" onClick={() => setShowCreate(true)}>+ New Project</button>
-      </div>
+    <div className="page-shell">
+      <PageHeader
+        title="Projects"
+        subtitle="Manage team workspaces and Kanban boards"
+        action={
+          <button className="btn-primary" onClick={() => setShowCreate(true)}>+ New Project</button>
+        }
+      />
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {projects.map(p => (
-          <Link key={p.id} to={`/projects/${p.id}`} className="card hover:shadow-md block">
-            <div className="text-xs text-slate-500 font-mono">{p.key}</div>
-            <div className="text-lg font-semibold">{p.name}</div>
-            {p.description && <div className="text-sm text-slate-600 mt-1">{p.description}</div>}
-            <div className="text-xs text-slate-400 mt-2">Owner: {p.ownerName}</div>
-            <div className="text-xs text-brand-600 mt-2">Open project → invite team members</div>
-          </Link>
-        ))}
-        {projects.length === 0 && <div className="text-slate-500">No projects yet.</div>}
-      </div>
+      {loading ? (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          {[1, 2, 3].map(i => (
+            <div key={i} className="card h-36 animate-pulse bg-slate-100" />
+          ))}
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          {projects.map(p => (
+            <Link key={p.id} to={`/projects/${p.id}`} className="card-hover block group">
+              <div className="flex items-start justify-between gap-2">
+                <div className="text-xs font-mono text-brand-600 font-bold bg-brand-50 px-2 py-1 rounded-lg">
+                  {p.key}
+                </div>
+              </div>
+              <div className="text-lg font-semibold mt-3 group-hover:text-brand-700 transition">{p.name}</div>
+              {p.description && (
+                <div className="text-sm text-slate-500 mt-2 line-clamp-2">{p.description}</div>
+              )}
+              <div className="flex items-center justify-between mt-4 pt-3 border-t border-slate-100">
+                <span className="text-xs text-slate-400">Owner: {p.ownerName}</span>
+                <span className="text-xs text-brand-600 font-medium">Open →</span>
+              </div>
+            </Link>
+          ))}
+          {projects.length === 0 && (
+            <div className="empty-state col-span-full">
+              <div className="text-4xl mb-3">📁</div>
+              <p>No projects yet. Create one to get started.</p>
+              <button className="btn-primary mt-4" onClick={() => setShowCreate(true)}>+ New Project</button>
+            </div>
+          )}
+        </div>
+      )}
 
       {showCreate && (
-        <div className="fixed inset-0 bg-black/40 flex items-center justify-center p-4 z-40">
-          <form onSubmit={create} className="bg-white rounded-lg p-6 w-full max-w-md space-y-3">
-            <h2 className="text-lg font-semibold">New Project</h2>
+        <Modal
+          title="New Project"
+          onClose={() => setShowCreate(false)}
+          footer={
+            <>
+              <button type="button" className="btn-secondary" onClick={() => setShowCreate(false)}>
+                Cancel
+              </button>
+              <button type="submit" form="create-project-form" className="btn-primary">Create</button>
+            </>
+          }
+        >
+          <form id="create-project-form" onSubmit={create} className="space-y-4">
             <div>
               <label className="label">Key (e.g. SHOP)</label>
-              <input className="input" value={form.key}
-                     onChange={e => setForm({...form, key: e.target.value.toUpperCase()})}
-                     required maxLength={16}/>
+              <input
+                className="input font-mono uppercase"
+                value={form.key}
+                onChange={e => setForm({ ...form, key: e.target.value.toUpperCase() })}
+                required
+                maxLength={16}
+                placeholder="DEMO"
+              />
             </div>
             <div>
               <label className="label">Name</label>
-              <input className="input" value={form.name}
-                     onChange={e => setForm({...form, name: e.target.value})} required />
+              <input
+                className="input"
+                value={form.name}
+                onChange={e => setForm({ ...form, name: e.target.value })}
+                required
+                placeholder="My Project"
+              />
             </div>
             <div>
               <label className="label">Description</label>
-              <textarea className="input" rows="3" value={form.description}
-                        onChange={e => setForm({...form, description: e.target.value})}/>
-            </div>
-            <div className="flex justify-end gap-2 pt-2">
-              <button type="button" className="btn-secondary"
-                      onClick={() => setShowCreate(false)}>Cancel</button>
-              <button type="submit" className="btn-primary">Create</button>
+              <textarea
+                className="input resize-none"
+                rows="3"
+                value={form.description}
+                onChange={e => setForm({ ...form, description: e.target.value })}
+                placeholder="What is this project about?"
+              />
             </div>
           </form>
-        </div>
+        </Modal>
       )}
     </div>
   )

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import api from '../api/client'
-import PersonalTasks from '../pages/PersonalTasks'
+import PersonalHub from '../pages/PersonalHub'
 import toast from 'react-hot-toast'
 
 const STORAGE_KEY = 'th_personal_pin'
@@ -75,7 +75,7 @@ export default function PersonalPinGate() {
 
   if (unlocked) {
     return (
-      <PersonalTasks
+      <PersonalHub
         onLock={lock}
         onChangePin={() => { lock(); setShowChangePin(true) }}
       />

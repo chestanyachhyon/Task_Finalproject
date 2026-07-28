@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import api from '../api/client'
+import BrandLogo from '../components/BrandLogo'
+import ThemeToggle from '../components/ThemeToggle'
+import { useTheme } from '../context/ThemeContext'
 
 export default function PaymentSuccess() {
+  const { isDark } = useTheme()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const [loading, setLoading] = useState(true)
@@ -50,10 +54,15 @@ export default function PaymentSuccess() {
       .finally(() => setLoading(false))
   }, [searchParams])
 
+  const logoColor = isDark ? 'white' : 'accent'
+  const logoText = isDark ? 'text-white' : 'text-app'
+
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center text-slate-500">
-        Verifying payment with eSewa…
+      <div className="auth-shell flex flex-col items-center justify-center gap-4 relative">
+        <div className="absolute top-4 right-4"><ThemeToggle /></div>
+        <BrandLogo color={logoColor} size={48} withText textClassName={`${logoText} text-lg`} />
+        <p className="text-app-muted">Verifying payment with eSewa…</p>
       </div>
     )
   }
@@ -61,22 +70,26 @@ export default function PaymentSuccess() {
   const success = result?.status === 'COMPLETE'
 
   return (
-    <div className="min-h-screen bg-slate-50 flex items-center justify-center p-6">
+    <div className="auth-shell flex items-center justify-center p-6 relative">
+      <div className="absolute top-4 right-4"><ThemeToggle /></div>
       <div className="card max-w-md w-full text-center space-y-4">
+        <div className="flex justify-center">
+          <BrandLogo to="/" color={logoColor} size={40} withText textClassName={logoText} />
+        </div>
         {success ? (
           <>
             <div className="text-5xl">✓</div>
-            <h1 className="text-2xl font-bold text-green-700">Payment successful</h1>
-            <p className="text-slate-600">{result.message}</p>
+            <h1 className="text-2xl font-bold text-emerald-500">Payment successful</h1>
+            <p className="text-app-muted">{result.message}</p>
             {guest && (
-              <p className="text-sm text-slate-600">
+              <p className="text-sm text-app-muted">
                 {result.credentialsEmailed
                   ? 'Login credentials have been sent to your email. You are now signed in.'
                   : 'Your account was created but the email could not be sent. Change your password in Profile after signing in.'}
               </p>
             )}
-            <div className="text-sm text-slate-500 space-y-1">
-              <p>Plan: <strong>{result.plan}</strong> ({result.teamSize} users)</p>
+            <div className="text-sm text-app-faint space-y-1">
+              <p>Plan: <strong className="text-app">{result.plan}</strong> ({result.teamSize} users)</p>
               {result.totalAmount != null && (
                 <p>Amount: Rs. {Number(result.totalAmount).toLocaleString('en-NP')}</p>
               )}
@@ -93,16 +106,16 @@ export default function PaymentSuccess() {
         ) : (
           <>
             <div className="text-5xl">!</div>
-            <h1 className="text-2xl font-bold text-amber-700">
+            <h1 className="text-2xl font-bold text-amber-500">
               {error ? 'Verification issue' : 'Payment not completed'}
             </h1>
-            <p className="text-slate-600">{error || result?.message || 'Status unknown'}</p>
+            <p className="text-app-muted">{error || result?.message || 'Status unknown'}</p>
             {result?.transactionUuid && (
-              <p className="text-xs text-slate-400">Transaction: {result.transactionUuid}</p>
+              <p className="text-xs text-app-faint">Transaction: {result.transactionUuid}</p>
             )}
             <div className="flex flex-col gap-2 mt-4">
               <Link to={guest ? '/login' : '/checkout'} className="btn-primary px-6 py-2.5">Try again</Link>
-              <Link to="/login" className="text-sm text-brand-600 hover:underline">Sign in</Link>
+              <Link to="/login" className="text-sm text-accent hover:underline">Sign in</Link>
             </div>
           </>
         )}

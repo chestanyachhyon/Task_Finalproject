@@ -4,8 +4,18 @@ import api from '../api/client'
 import TaskCharts, { personalStatusCounts, projectStatusCounts } from '../components/TaskCharts'
 import PageHeader from '../components/PageHeader'
 import StatCard from '../components/StatCard'
+import { useTheme } from '../context/ThemeContext'
+
+const LAYOUT_GAP = {
+  COMPACT: 'gap-3',
+  COMFORTABLE: 'gap-4',
+  SPACIOUS: 'gap-6',
+}
 
 export default function Dashboard() {
+  const { prefs } = useTheme()
+  const layoutGap = LAYOUT_GAP[prefs?.dashboardLayout] || LAYOUT_GAP.COMFORTABLE
+  const widgets = prefs?.widgets?.length ? prefs.widgets : ['tasks', 'habits', 'mood', 'analytics', 'streak', 'gamification']
   const [projects, setProjects] = useState([])
   const [personal, setPersonal] = useState([])
   const [allProjectTasks, setAllProjectTasks] = useState([])
@@ -43,7 +53,7 @@ export default function Dashboard() {
   const doneTasks = allProjectTasks.filter(t => t.status === 'DONE').length
 
   return (
-    <div className="page-shell">
+    <div className={`page-shell ${layoutGap === 'gap-6' ? 'space-y-8' : layoutGap === 'gap-3' ? 'space-y-4' : 'space-y-6'}`}>
       <PageHeader
         title="Dashboard"
         subtitle="Your team overview at a glance"
@@ -52,7 +62,7 @@ export default function Dashboard() {
         }
       />
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 ${layoutGap}`}>
         <StatCard
           label="Projects"
           value={projects.length}
@@ -97,24 +107,59 @@ export default function Dashboard() {
         />
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        {!loadingCharts && (
+      <div className={`grid grid-cols-1 lg:grid-cols-2 ${layoutGap}`}>
+        {widgets.includes('tasks') && !loadingCharts && (
           <TaskCharts title="All project tasks — status" segments={projectStats} />
         )}
-        {hasPersonalPin ? (
+        {widgets.includes('tasks') && hasPersonalPin ? (
           <TaskCharts title="Personal tasks — status" segments={personalStats} />
-        ) : (
+        ) : widgets.includes('tasks') ? (
           <div className="card flex flex-col justify-center items-center text-center p-10">
             <div className="w-12 h-12 rounded-2xl bg-violet-100 text-violet-600 flex items-center justify-center mb-3 text-xl">🔒</div>
             <p className="text-slate-600 text-sm max-w-xs">
-              Unlock <Link to="/personal" className="text-brand-600 hover:underline font-medium">Personal Tasks</Link> with your PIN to see personal charts here.
+              Unlock <Link to="/personal" className="text-brand-600 hover:underline font-medium">Personal Hub</Link> with your PIN to see personal charts here.
             </p>
           </div>
-        )}
+        ) : null}
       </div>
 
+      {hasPersonalPin && widgets.some(w => ['habits', 'mood', 'analytics', 'streak', 'gamification'].includes(w)) && (
+        <div className={`grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 ${layoutGap}`}>
+          {widgets.includes('habits') && (
+            <Link to="/personal" className="card-hover text-center p-4">
+              <div className="text-2xl mb-1">💧</div>
+              <div className="text-sm font-medium">Habits</div>
+            </Link>
+          )}
+          {widgets.includes('mood') && (
+            <Link to="/personal" className="card-hover text-center p-4">
+              <div className="text-2xl mb-1">😀</div>
+              <div className="text-sm font-medium">Mood</div>
+            </Link>
+          )}
+          {widgets.includes('analytics') && (
+            <Link to="/personal" className="card-hover text-center p-4">
+              <div className="text-2xl mb-1">📊</div>
+              <div className="text-sm font-medium">Analytics</div>
+            </Link>
+          )}
+          {widgets.includes('streak') && (
+            <Link to="/personal" className="card-hover text-center p-4">
+              <div className="text-2xl mb-1">🔥</div>
+              <div className="text-sm font-medium">Streak</div>
+            </Link>
+          )}
+          {widgets.includes('gamification') && (
+            <Link to="/personal" className="card-hover text-center p-4">
+              <div className="text-2xl mb-1">🏆</div>
+              <div className="text-sm font-medium">Gamification</div>
+            </Link>
+          )}
+        </div>
+      )}
+
       <div>
-        <h2 className="text-lg font-semibold mb-4 text-slate-900">Your projects</h2>
+        <h2 className="text-lg font-semibold mb-4 text-app">Your projects</h2>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {projects.slice(0, 6).map(p => (
             <Link key={p.id} to={`/projects/${p.id}`} className="card-hover block group">

@@ -6,7 +6,7 @@ import toast from 'react-hot-toast'
 
 /** Project invites to you + organization members (paid org owners). */
 export default function Invites() {
-  const { user } = useAuth()
+  const { user, updateUser } = useAuth()
   const [invites, setInvites] = useState([])
   const [orgMembers, setOrgMembers] = useState([])
   const [loading, setLoading] = useState(true)
@@ -39,6 +39,10 @@ export default function Invites() {
     try {
       const { data } = await api.post(`/invites/${id}/accept`)
       toast.success(data.message || 'Invite accepted')
+      try {
+        const me = await api.get('/users/me')
+        updateUser(me.data)
+      } catch { /* ignore */ }
       nav(`/projects/${data.projectId}`)
     } catch (e) {
       toast.error(e.response?.data?.message || 'Could not accept invite')
@@ -168,7 +172,12 @@ export default function Invites() {
         )}
       </section>
 
-      <Link to="/projects" className="text-brand-600 hover:underline text-sm">← Back to projects</Link>
+      <Link
+        to={user?.accountType === 'PERSONAL' && !user?.orgRole ? '/personal' : '/projects'}
+        className="text-brand-600 hover:underline text-sm"
+      >
+        ← Back
+      </Link>
     </div>
   )
 }

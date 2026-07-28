@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import api from '../api/client'
 import toast from 'react-hot-toast'
+import BrandLogo from '../components/BrandLogo'
 
 export default function DeclineInvite() {
   const { token } = useParams()
@@ -23,6 +24,9 @@ export default function DeclineInvite() {
   return (
     <div className="min-h-screen flex items-center justify-center p-4 bg-slate-50">
       <div className="card max-w-md text-center space-y-4">
+        <div className="flex justify-center">
+          <BrandLogo to="/" color="accent" size={40} withText textClassName="text-slate-800" />
+        </div>
         <h1 className="text-xl font-bold">Project invite</h1>
         {done ? (
           <>

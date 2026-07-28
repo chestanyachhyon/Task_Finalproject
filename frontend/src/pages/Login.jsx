@@ -3,9 +3,12 @@ import { useNavigate, Link, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import GoogleLoginButton from '../components/GoogleLoginButton'
 import OrgPaySignup from '../components/OrgPaySignup'
+import BrandLogo from '../components/BrandLogo'
+import ThemeToggle from '../components/ThemeToggle'
 import api from '../api/client'
 import toast from 'react-hot-toast'
 import { defaultHomePath } from '../utils/accountType'
+import { useTheme } from '../context/ThemeContext'
 
 const FEATURES = [
   { title: 'Team Collaboration', desc: 'Work together on shared projects' },
@@ -18,7 +21,7 @@ const FEATURES = [
 
 function FieldIcon({ children }) {
   return (
-    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none">
+    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-app-faint pointer-events-none">
       {children}
     </span>
   )
@@ -47,7 +50,7 @@ function PasswordInput({ id, value, onChange, required = true, minLength = 6 }) 
       <button
         type="button"
         onClick={() => setShow(s => !s)}
-        className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+        className="absolute right-3 top-1/2 -translate-y-1/2 text-app-faint hover:text-app-muted"
         aria-label={show ? 'Hide password' : 'Show password'}
       >
         {show ? '🙈' : '👁'}
@@ -58,6 +61,7 @@ function PasswordInput({ id, value, onChange, required = true, minLength = 6 }) 
 
 export default function Login() {
   const { login, register, user } = useAuth()
+  const { isDark } = useTheme()
   const nav = useNavigate()
   const [searchParams] = useSearchParams()
   const nextParam = searchParams.get('next')
@@ -149,35 +153,33 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-gradient-to-br from-sky-50 via-white to-blue-50">
-      <header className="flex items-center justify-between px-6 lg:px-12 py-4 border-b border-slate-200/60 bg-white/70 backdrop-blur">
-        <Link to="/" className="flex items-center gap-2 font-bold text-brand-700 text-lg">
-          <span className="w-9 h-9 rounded-lg bg-brand-600 text-white flex items-center justify-center text-sm">TH</span>
-          TaskHub Pro
-        </Link>
-        {mode !== 'login' && mode !== 'pay' && (
-          <button
-            type="button"
-            onClick={() => setMode('login')}
-            className="btn-primary px-6"
-          >
-            Log In
-          </button>
-        )}
-        {mode === 'login' && (
-          <button
-            type="button"
-            onClick={() => setMode('register')}
-            className="btn-primary px-6"
-          >
-            Sign Up
-          </button>
-        )}
+    <div className="auth-shell flex flex-col">
+      <header className="auth-header flex items-center justify-between px-4 sm:px-6 lg:px-12 py-3 sm:py-4 border-b backdrop-blur gap-3">
+        <BrandLogo
+          to="/"
+          color={isDark ? 'white' : 'accent'}
+          size={32}
+          withText
+          textClassName={isDark ? 'text-white text-base sm:text-lg' : 'text-slate-900 text-base sm:text-lg'}
+        />
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          {mode !== 'login' && mode !== 'pay' && (
+            <button type="button" onClick={() => setMode('login')} className="btn-primary px-4 sm:px-6 text-sm">
+              Log In
+            </button>
+          )}
+          {mode === 'login' && (
+            <button type="button" onClick={() => setMode('register')} className="btn-primary px-4 sm:px-6 text-sm">
+              Sign Up
+            </button>
+          )}
+        </div>
       </header>
 
-      <div className="flex-1 flex items-stretch">
-        <aside className="hidden lg:flex lg:w-[42%] xl:w-[45%] flex-col justify-center px-10 xl:px-16 py-12 border-r border-slate-200/60">
-          <h2 className="text-3xl xl:text-4xl font-bold text-brand-700 leading-tight mb-8">
+      <div className="flex-1 flex items-stretch min-h-0">
+        <aside className="hidden lg:flex lg:w-[42%] xl:w-[45%] flex-col justify-center px-10 xl:px-16 py-12 border-r border-app">
+          <h2 className="text-3xl xl:text-4xl font-bold text-app leading-tight mb-8">
             {mode === 'register'
               ? 'Create Your Account and Get Started'
               : 'Welcome Back to TaskHub Pro'}
@@ -185,42 +187,51 @@ export default function Login() {
           <ul className="space-y-5">
             {FEATURES.map(f => (
               <li key={f.title} className="flex gap-4">
-                <span className="w-10 h-10 shrink-0 rounded-full bg-brand-100 text-brand-600 flex items-center justify-center">
+                <span
+                  className="w-10 h-10 shrink-0 rounded-full flex items-center justify-center text-accent"
+                  style={{ backgroundColor: 'color-mix(in srgb, var(--accent-hex) 15%, transparent)' }}
+                >
                   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
                   </svg>
                 </span>
                 <div>
-                  <div className="font-semibold text-slate-800">{f.title}</div>
-                  <div className="text-sm text-slate-500">{f.desc}</div>
+                  <div className="font-semibold text-app">{f.title}</div>
+                  <div className="text-sm text-app-muted">{f.desc}</div>
                 </div>
               </li>
             ))}
           </ul>
-          <div className="mt-12 rounded-2xl bg-gradient-to-br from-brand-100 to-sky-100 p-8 text-center text-slate-500 text-sm">
-            Illustration — manage personal tasks or join your organization team
+          <div
+            className="mt-12 rounded-2xl border border-app p-8 text-center text-app-muted text-sm"
+            style={{ backgroundColor: 'color-mix(in srgb, var(--accent-hex) 10%, var(--app-panel))' }}
+          >
+            Manage personal tasks or join your organization team
           </div>
         </aside>
 
-        <main className="flex-1 flex items-center justify-center p-6 lg:p-10">
-          <div className={`w-full bg-white rounded-2xl shadow-xl border border-slate-100 p-8 ${mode === 'pay' ? 'max-w-lg' : 'max-w-md'}`}>
+        <main className="flex-1 flex items-center justify-center p-4 sm:p-6 lg:p-10">
+          <div className={`w-full auth-panel rounded-2xl shadow-xl p-5 sm:p-8 ${mode === 'pay' ? 'max-w-lg' : 'max-w-md'}`}>
             {mode === 'pay' ? (
               <>
-                <h1 className="text-2xl font-bold text-center mb-1">New Organization</h1>
-                <p className="text-center text-slate-500 mb-6">Pay with eSewa & create your organization</p>
+                <h1 className="text-2xl font-bold text-center mb-1 text-app">New Organization</h1>
+                <p className="text-center text-app-muted mb-6">Pay with eSewa & create your organization</p>
                 <OrgPaySignup onBack={() => setMode('register')} />
               </>
             ) : (
               <>
                 <div className="text-center mb-6">
-                  <div className="w-14 h-14 mx-auto rounded-full bg-brand-100 text-brand-600 flex items-center justify-center mb-3">
+                  <div
+                    className="w-14 h-14 mx-auto rounded-full flex items-center justify-center mb-3 text-accent"
+                    style={{ backgroundColor: 'color-mix(in srgb, var(--accent-hex) 15%, transparent)' }}
+                  >
                     <svg className="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5}
                         d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
                     </svg>
                   </div>
-                  <h1 className="text-2xl font-bold">{mode === 'login' ? 'Sign In' : 'Sign Up'}</h1>
-                  <p className="text-sm text-slate-500 mt-1">
+                  <h1 className="text-2xl font-bold text-app">{mode === 'login' ? 'Sign In' : 'Sign Up'}</h1>
+                  <p className="text-sm text-app-muted mt-1">
                     {mode === 'login'
                       ? 'Enter your credentials to access your account'
                       : 'Fill in the details to create your account'}
@@ -230,7 +241,7 @@ export default function Login() {
                 <form onSubmit={submit} className="space-y-4" data-testid="login-form">
                   {error && (
                     <div role="alert" data-testid="login-error"
-                      className="text-sm text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
+                      className="text-sm text-red-400 bg-red-500/10 border border-red-500/30 rounded-lg px-3 py-2">
                       {error}
                     </div>
                   )}
@@ -258,19 +269,24 @@ export default function Login() {
                             onClick={() => setAccountType('personal')}
                             className={`text-left p-4 rounded-xl border-2 transition ${
                               accountType === 'personal'
-                                ? 'border-brand-600 bg-brand-50 ring-1 ring-brand-600'
-                                : 'border-slate-200 hover:border-slate-300'
+                                ? 'border-[var(--accent-hex)] ring-1 ring-[var(--accent-hex)]'
+                                : 'border-app hover:border-app'
                             }`}
+                            style={accountType === 'personal'
+                              ? { backgroundColor: 'color-mix(in srgb, var(--accent-hex) 12%, transparent)' }
+                              : undefined}
                           >
                             <div className="flex items-start gap-2">
                               <span className={`mt-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center ${
-                                accountType === 'personal' ? 'border-brand-600' : 'border-slate-300'
+                                accountType === 'personal' ? 'border-[var(--accent-hex)]' : 'border-app'
                               }`}>
-                                {accountType === 'personal' && <span className="w-2 h-2 rounded-full bg-brand-600" />}
+                                {accountType === 'personal' && (
+                                  <span className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--accent-hex)' }} />
+                                )}
                               </span>
                               <div>
                                 <div className="font-semibold text-sm">Private User (Personal)</div>
-                                <div className="text-xs text-slate-500 mt-1">Manage your personal tasks only</div>
+                                <div className="text-xs text-app-muted mt-1">Manage your personal tasks only</div>
                               </div>
                             </div>
                           </button>
@@ -279,19 +295,24 @@ export default function Login() {
                             onClick={() => setAccountType('organization')}
                             className={`text-left p-4 rounded-xl border-2 transition ${
                               accountType === 'organization'
-                                ? 'border-brand-600 bg-brand-50 ring-1 ring-brand-600'
-                                : 'border-slate-200 hover:border-slate-300'
+                                ? 'border-[var(--accent-hex)] ring-1 ring-[var(--accent-hex)]'
+                                : 'border-app hover:border-app'
                             }`}
+                            style={accountType === 'organization'
+                              ? { backgroundColor: 'color-mix(in srgb, var(--accent-hex) 12%, transparent)' }
+                              : undefined}
                           >
                             <div className="flex items-start gap-2">
                               <span className={`mt-0.5 w-4 h-4 rounded-full border-2 flex items-center justify-center ${
-                                accountType === 'organization' ? 'border-brand-600' : 'border-slate-300'
+                                accountType === 'organization' ? 'border-[var(--accent-hex)]' : 'border-app'
                               }`}>
-                                {accountType === 'organization' && <span className="w-2 h-2 rounded-full bg-brand-600" />}
+                                {accountType === 'organization' && (
+                                  <span className="w-2 h-2 rounded-full" style={{ backgroundColor: 'var(--accent-hex)' }} />
+                                )}
                               </span>
                               <div>
                                 <div className="font-semibold text-sm">Team / Organization</div>
-                                <div className="text-xs text-slate-500 mt-1">Join with org code or invite link</div>
+                                <div className="text-xs text-app-muted mt-1">Join with org code or invite link</div>
                               </div>
                             </div>
                           </button>
@@ -324,7 +345,7 @@ export default function Login() {
                           {orgCode.trim() && orgPreview && !orgPreview.valid && (
                             <p className="text-xs text-red-600 mt-1">Invalid or inactive organization code</p>
                           )}
-                          <p className="text-xs text-slate-400 mt-1">
+                          <p className="text-xs text-app-faint mt-1">
                             Ask your organization owner for the code, or open the invite link they sent you.
                           </p>
                         </div>
@@ -362,7 +383,7 @@ export default function Login() {
                     />
                     {mode === 'login' && (
                       <p className="mt-1 text-right">
-                        <Link to="/forgot-password" className="text-xs text-brand-600 hover:underline">
+                        <Link to="/forgot-password" className="text-xs text-accent hover:underline">
                           Forgot password?
                         </Link>
                       </p>
@@ -381,12 +402,12 @@ export default function Login() {
                   )}
 
                   {mode === 'register' && (
-                    <label className="flex items-start gap-2 text-sm text-slate-600 cursor-pointer">
+                    <label className="flex items-start gap-2 text-sm text-app-muted cursor-pointer">
                       <input
                         type="checkbox"
                         checked={agreeTerms}
                         onChange={e => setAgreeTerms(e.target.checked)}
-                        className="mt-1 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
+                        className="mt-1 rounded border-app text-accent focus:ring-brand-500"
                       />
                       <span>I agree to the Terms of Service and Privacy Policy</span>
                     </label>
@@ -397,20 +418,20 @@ export default function Login() {
                   </button>
                 </form>
 
-                <div className="my-5 flex items-center gap-3 text-slate-400 text-xs">
-                  <div className="flex-1 h-px bg-slate-200" />
+                <div className="my-5 flex items-center gap-3 text-app-faint text-xs">
+                  <div className="flex-1 h-px bg-app-muted" />
                   <span>or sign up with</span>
-                  <div className="flex-1 h-px bg-slate-200" />
+                  <div className="flex-1 h-px bg-app-muted" />
                 </div>
 
                 <GoogleLoginButton />
 
-                <p className="mt-6 text-center text-sm text-slate-600">
+                <p className="mt-6 text-center text-sm text-app-muted">
                   {mode === 'login' ? "Don't have an account?" : 'Already have one?'}{' '}
                   <button
                     type="button"
                     onClick={() => setMode(mode === 'login' ? 'register' : 'login')}
-                    className="text-brand-600 font-medium hover:underline"
+                    className="text-accent font-medium hover:underline"
                   >
                     {mode === 'login' ? 'Create account' : 'Sign in'}
                   </button>
@@ -426,7 +447,7 @@ export default function Login() {
                 )}
 
                 {mode === 'login' && (
-                  <p className="mt-2 text-center text-xs text-slate-400">
+                  <p className="mt-2 text-center text-xs text-app-faint">
                     Demo: demo@taskhub.local / demo1234
                   </p>
                 )}
@@ -434,7 +455,7 @@ export default function Login() {
             )}
 
             <p className="text-center mt-4">
-              <Link to="/" className="text-xs text-brand-600 hover:underline">← Back to home</Link>
+              <Link to="/" className="text-xs text-accent hover:underline">← Back to home</Link>
             </p>
           </div>
         </main>

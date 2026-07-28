@@ -1,13 +1,16 @@
 import { useEffect, useState } from 'react'
-import { Outlet, NavLink } from 'react-router-dom'
+import { Outlet, NavLink, useLocation } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import NotificationBell from './NotificationBell'
+import BrandLogo from './BrandLogo'
+import ThemeToggle from './ThemeToggle'
 import api from '../api/client'
 import { isPersonalAccount, isOrganizationAccount, isPlatformAdmin } from '../utils/accountType'
+import { useTheme } from '../context/ThemeContext'
 
 function NavIcon({ children }) {
   return (
-    <span className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
+    <span className="nav-icon-box">
       {children}
     </span>
   )
@@ -77,10 +80,11 @@ const ICONS = {
   ),
 }
 
-function SideNavLink({ to, icon, children, badge }) {
+function SideNavLink({ to, icon, children, badge, onNavigate }) {
   return (
     <NavLink
       to={to}
+      onClick={onNavigate}
       className={({ isActive }) =>
         isActive ? 'nav-link-active' : 'nav-link-inactive'
       }
@@ -96,113 +100,220 @@ function SideNavLink({ to, icon, children, badge }) {
   )
 }
 
+function SidebarContent({ user, personal, organization, pendingInvites, logout, onNavigate, isDark }) {
+  return (
+    <>
+      <div className="p-4 sm:p-5 border-b app-sidebar-divider">
+        <BrandLogo
+          color={isDark ? 'white' : 'accent'}
+          size={36}
+          withText
+          textClassName={`${isDark ? 'text-white' : 'text-app'} text-base sm:text-lg`}
+          subtitle={user?.email}
+          subtitleClassName="text-app-muted"
+        />
+        {personal && (
+          <span
+            className="inline-block mt-3 badge"
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--accent-hex) 15%, transparent)',
+              color: 'var(--accent-hex)',
+            }}
+          >
+            Personal
+          </span>
+        )}
+        {organization && !isPlatformAdmin(user) && (
+          <span
+            className="inline-block mt-3 badge"
+            style={{
+              backgroundColor: 'color-mix(in srgb, var(--accent-hex) 20%, transparent)',
+              color: 'var(--accent-hex)',
+            }}
+          >
+            Organization
+          </span>
+        )}
+      </div>
+
+      <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
+        {isPlatformAdmin(user) && (
+          <div className="mb-3 pb-3 border-b app-sidebar-divider">
+            <SideNavLink to="/admin" icon={ICONS.admin} onNavigate={onNavigate}>Admin Panel</SideNavLink>
+          </div>
+        )}
+
+        {personal && (
+          <>
+            <SideNavLink to="/personal" icon={ICONS.personal} onNavigate={onNavigate}>Personal Hub</SideNavLink>
+            {pendingInvites > 0 && (
+              <SideNavLink to="/invites" icon={ICONS.invites} badge={pendingInvites} onNavigate={onNavigate}>
+                Invites
+              </SideNavLink>
+            )}
+            <SideNavLink to="/calendar" icon={ICONS.calendar} onNavigate={onNavigate}>Calendar</SideNavLink>
+            <SideNavLink to="/notifications" icon={ICONS.notifications} onNavigate={onNavigate}>Notifications</SideNavLink>
+          </>
+        )}
+
+        {organization && (
+          <>
+            <SideNavLink to="/dashboard" icon={ICONS.dashboard} onNavigate={onNavigate}>Dashboard</SideNavLink>
+            <SideNavLink to="/projects" icon={ICONS.projects} onNavigate={onNavigate}>Projects</SideNavLink>
+            <SideNavLink to="/personal" icon={ICONS.personal} onNavigate={onNavigate}>Personal Hub</SideNavLink>
+            {(user?.orgRole || user?.canAccessOrganization) && (
+              <SideNavLink to="/organization" icon={ICONS.org} onNavigate={onNavigate}>
+                {user?.canAccessOrganization ? 'Organization' : 'Org Portal'}
+              </SideNavLink>
+            )}
+            {(user?.canAccessOrganization || pendingInvites > 0) && (
+              <SideNavLink to="/invites" icon={ICONS.invites} badge={pendingInvites} onNavigate={onNavigate}>
+                Invites
+              </SideNavLink>
+            )}
+            <SideNavLink to="/calendar" icon={ICONS.calendar} onNavigate={onNavigate}>Calendar</SideNavLink>
+            <SideNavLink to="/notifications" icon={ICONS.notifications} onNavigate={onNavigate}>Notifications</SideNavLink>
+            {user?.canAccessOrganization && (
+              <SideNavLink to="/checkout" icon={ICONS.checkout} onNavigate={onNavigate}>Checkout</SideNavLink>
+            )}
+          </>
+        )}
+
+        <div className="pt-3 mt-3 border-t app-sidebar-divider">
+          <SideNavLink to="/profile" icon={ICONS.settings} onNavigate={onNavigate}>Settings</SideNavLink>
+        </div>
+      </nav>
+
+      <div className="p-3 border-t app-sidebar-divider">
+        <button
+          type="button"
+          onClick={() => { onNavigate?.(); logout() }}
+          className="w-full nav-link-inactive justify-center text-red-400 hover:text-red-300"
+        >
+          Sign out
+        </button>
+      </div>
+    </>
+  )
+}
+
 export default function Layout() {
   const { user, logout } = useAuth()
+  const { isDark } = useTheme()
+  const location = useLocation()
   const personal = isPersonalAccount(user)
   const organization = isOrganizationAccount(user)
   const [pendingInvites, setPendingInvites] = useState(0)
+  const [mobileOpen, setMobileOpen] = useState(false)
 
   useEffect(() => {
-    if (!organization) return
     api.get('/invites/mine/count')
       .then(r => setPendingInvites(r.data.count || 0))
       .catch(() => setPendingInvites(0))
-  }, [organization])
+  }, [organization, personal, location.pathname])
+
+  useEffect(() => {
+    setMobileOpen(false)
+  }, [location.pathname])
+
+  useEffect(() => {
+    document.body.style.overflow = mobileOpen ? 'hidden' : ''
+    return () => { document.body.style.overflow = '' }
+  }, [mobileOpen])
 
   const initials = (user?.name || user?.email || '?').charAt(0).toUpperCase()
+  const closeMobile = () => setMobileOpen(false)
 
   return (
-    <div className="min-h-screen flex bg-surface-muted">
-      <aside className="w-64 bg-surface-sidebar border-r border-violet-950/50 flex flex-col shrink-0">
-        <div className="p-5 border-b border-white/5">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-500 to-violet-600 flex items-center justify-center text-white font-bold shadow-glow">
-              T
-            </div>
-            <div className="min-w-0">
-              <div className="font-bold text-white text-lg leading-tight">TaskHub Pro</div>
-              <div className="text-xs text-violet-300/60 truncate">{user?.email}</div>
-            </div>
-          </div>
-          {personal && (
-            <span className="inline-block mt-3 badge bg-violet-500/20 text-violet-300">Personal</span>
-          )}
-          {organization && !isPlatformAdmin(user) && (
-            <span className="inline-block mt-3 badge bg-brand-500/20 text-brand-300">Organization</span>
-          )}
-        </div>
-
-        <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-          {isPlatformAdmin(user) && (
-            <div className="mb-3 pb-3 border-b border-white/5">
-              <SideNavLink to="/admin" icon={ICONS.admin}>Admin Panel</SideNavLink>
-            </div>
-          )}
-
-          {personal && (
-            <>
-              <SideNavLink to="/personal" icon={ICONS.personal}>Personal Tasks</SideNavLink>
-              <SideNavLink to="/calendar" icon={ICONS.calendar}>Calendar</SideNavLink>
-              <SideNavLink to="/notifications" icon={ICONS.notifications}>Notifications</SideNavLink>
-            </>
-          )}
-
-          {organization && (
-            <>
-              <SideNavLink to="/dashboard" icon={ICONS.dashboard}>Dashboard</SideNavLink>
-              <SideNavLink to="/projects" icon={ICONS.projects}>Projects</SideNavLink>
-              <SideNavLink to="/personal" icon={ICONS.personal}>Personal Tasks</SideNavLink>
-              {(user?.orgRole || user?.canAccessOrganization) && (
-                <SideNavLink to="/organization" icon={ICONS.org}>
-                  {user?.canAccessOrganization ? 'Organization' : 'Org Portal'}
-                </SideNavLink>
-              )}
-              {(user?.canAccessOrganization || pendingInvites > 0) && (
-                <SideNavLink to="/invites" icon={ICONS.invites} badge={pendingInvites}>
-                  Invites
-                </SideNavLink>
-              )}
-              <SideNavLink to="/calendar" icon={ICONS.calendar}>Calendar</SideNavLink>
-              <SideNavLink to="/notifications" icon={ICONS.notifications}>Notifications</SideNavLink>
-              {user?.canAccessOrganization && (
-                <SideNavLink to="/checkout" icon={ICONS.checkout}>Checkout</SideNavLink>
-              )}
-            </>
-          )}
-
-          <div className="pt-3 mt-3 border-t border-white/5">
-            <SideNavLink to="/profile" icon={ICONS.settings}>Settings</SideNavLink>
-          </div>
-        </nav>
-
-        <div className="p-3 border-t border-white/5">
-          <button
-            onClick={logout}
-            className="w-full nav-link-inactive justify-center text-red-300 hover:text-red-200 hover:bg-red-500/10"
-          >
-            Sign out
-          </button>
-        </div>
+    <div className="min-h-screen flex bg-app-muted">
+      {/* Desktop sidebar */}
+      <aside className="hidden lg:flex w-64 app-sidebar border-r flex-col shrink-0">
+        <SidebarContent
+          user={user}
+          personal={personal}
+          organization={organization}
+          pendingInvites={pendingInvites}
+          logout={logout}
+          isDark={isDark}
+        />
       </aside>
 
-      <div className="flex-1 flex flex-col min-w-0">
-        <header className="h-16 bg-white/70 backdrop-blur-md border-b border-slate-200/80 px-6 flex items-center justify-between sticky top-0 z-20">
-          <div className="flex items-center gap-3 min-w-0">
+      {/* Mobile drawer */}
+      {mobileOpen && (
+        <div className="fixed inset-0 z-40 lg:hidden">
+          <button
+            type="button"
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
+            aria-label="Close menu"
+            onClick={closeMobile}
+          />
+          <aside className="absolute inset-y-0 left-0 w-[min(18rem,88vw)] app-sidebar border-r flex flex-col shadow-2xl animate-[slideUp_0.25s_ease-out]">
+            <div className="flex items-center justify-between p-3 border-b app-sidebar-divider">
+              <span className="text-sm font-medium text-app-muted px-2">Menu</span>
+              <button
+                type="button"
+                onClick={closeMobile}
+                className="p-2 rounded-xl text-app-muted hover:text-app hover:bg-[var(--app-hover)]"
+                aria-label="Close"
+              >
+                <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                </svg>
+              </button>
+            </div>
+            <SidebarContent
+              user={user}
+              personal={personal}
+              organization={organization}
+              pendingInvites={pendingInvites}
+              logout={logout}
+              onNavigate={closeMobile}
+              isDark={isDark}
+            />
+          </aside>
+        </div>
+      )}
+
+      <div className="flex-1 flex flex-col min-w-0 bg-app-muted w-full">
+        <header className="app-header-bar">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1">
+            <button
+              type="button"
+              className="lg:hidden p-2 -ml-1 rounded-xl text-app-muted hover:text-app shrink-0"
+              style={{ backgroundColor: 'transparent' }}
+              onMouseEnter={e => { e.currentTarget.style.backgroundColor = 'var(--app-hover)' }}
+              onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent' }}
+              onClick={() => setMobileOpen(true)}
+              aria-label="Open menu"
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+              </svg>
+            </button>
+
+            <div className="lg:hidden shrink-0">
+              <BrandLogo color="auto" size={32} />
+            </div>
+
             {user?.avatarUrl ? (
-              <img src={user.avatarUrl} className="w-9 h-9 rounded-full ring-2 ring-brand-100" alt="" />
+              <img src={user.avatarUrl} className="w-8 h-8 sm:w-9 sm:h-9 rounded-full ring-2 ring-white/10 shrink-0" alt="" />
             ) : (
-              <div className="w-9 h-9 rounded-full bg-gradient-to-br from-brand-500 to-violet-600 text-white flex items-center justify-center text-sm font-semibold">
+              <div
+                className="w-8 h-8 sm:w-9 sm:h-9 rounded-full text-white flex items-center justify-center text-sm font-semibold shrink-0"
+                style={{ backgroundColor: 'var(--accent-hex)' }}
+              >
                 {initials}
               </div>
             )}
-            <div className="min-w-0">
-              <div className="font-semibold text-slate-900 truncate">{user?.name || 'Welcome'}</div>
-              <div className="text-xs text-slate-500 truncate">{user?.email}</div>
+            <div className="min-w-0 hidden sm:block">
+              <div className="font-semibold text-app truncate text-sm sm:text-base">{user?.name || 'Welcome'}</div>
+              <div className="text-xs text-app-muted truncate">{user?.email}</div>
             </div>
           </div>
           <NotificationBell />
+          <ThemeToggle />
         </header>
-        <main className="flex-1 p-6 md:p-8 overflow-auto">
+        <main className="flex-1 p-4 sm:p-6 md:p-8 overflow-auto text-app w-full max-w-[100vw]">
           <Outlet />
         </main>
       </div>

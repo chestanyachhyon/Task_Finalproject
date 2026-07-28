@@ -190,6 +190,12 @@ public class ProjectInviteService implements ApplicationRunner {
                     .build());
         }
 
+        // Personal accounts must become organization accounts to access projects/invites UI
+        if (user.getAccountType() != User.AccountType.ORGANIZATION) {
+            user.setAccountType(User.AccountType.ORGANIZATION);
+            users.save(user);
+        }
+
         inv.setStatus(ProjectInvite.Status.ACCEPTED);
         inv.setAcceptedAt(Instant.now());
         invites.save(inv);

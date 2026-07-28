@@ -6,6 +6,7 @@ import { Toaster } from 'react-hot-toast'
 import App from './App.jsx'
 import { AuthProvider } from './context/AuthContext.jsx'
 import { NotificationProvider } from './context/NotificationContext.jsx'
+import { ThemeProvider } from './context/ThemeContext.jsx'
 import './styles/index.css'
 
 const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || ''
@@ -15,10 +16,12 @@ ReactDOM.createRoot(document.getElementById('root')).render(
     <GoogleOAuthProvider clientId={clientId}>
       <BrowserRouter>
         <AuthProvider>
-          <NotificationProvider>
-            <App />
-            <Toaster position="top-right" />
-          </NotificationProvider>
+          <ThemeProvider>
+            <NotificationProvider>
+              <App />
+              <Toaster position="top-right" />
+            </NotificationProvider>
+          </ThemeProvider>
         </AuthProvider>
       </BrowserRouter>
     </GoogleOAuthProvider>

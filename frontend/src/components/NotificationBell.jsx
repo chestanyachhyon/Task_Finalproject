@@ -10,7 +10,10 @@ export default function NotificationBell() {
     <div className="relative">
       <button
         onClick={() => setOpen(o => !o)}
-        className="relative p-2.5 rounded-xl hover:bg-slate-100 transition-colors"
+        className="relative p-2.5 rounded-xl text-app-muted hover:text-app transition-colors"
+        style={{ backgroundColor: 'transparent' }}
+        onMouseEnter={e => { e.currentTarget.style.backgroundColor = 'var(--app-hover)' }}
+        onMouseLeave={e => { e.currentTarget.style.backgroundColor = 'transparent' }}
         aria-label="Notifications"
       >
         <svg width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
@@ -19,7 +22,7 @@ export default function NotificationBell() {
         </svg>
         {unread > 0 && (
           <span className="absolute top-1 right-1 bg-red-500 text-white text-[10px] font-bold
-                           rounded-full min-w-[18px] h-[18px] px-1 flex items-center justify-center ring-2 ring-white">
+                           rounded-full min-w-[18px] h-[18px] px-1 flex items-center justify-center ring-2 ring-[var(--app-bg-muted)]">
             {unread > 9 ? '9+' : unread}
           </span>
         )}
@@ -28,24 +31,32 @@ export default function NotificationBell() {
       {open && (
         <>
           <div className="fixed inset-0 z-30" onClick={() => setOpen(false)} aria-hidden />
-          <div className="absolute right-0 mt-2 w-80 bg-white shadow-2xl rounded-2xl border border-slate-200/80 z-40 overflow-hidden" style={{ animation: 'slideUp 0.4s ease-out' }}>
-            <div className="p-4 border-b border-slate-100 flex justify-between items-center bg-gradient-to-r from-brand-50 to-violet-50">
-              <span className="font-semibold text-slate-900">Notifications</span>
-              <button className="text-xs text-brand-600 hover:underline font-medium" onClick={markAll}>
+          <div className="absolute right-0 mt-2 w-[min(20rem,calc(100vw-1.5rem))] card shadow-2xl z-40 overflow-hidden !p-0" style={{ animation: 'slideUp 0.4s ease-out' }}>
+            <div className="p-4 border-b border-app flex justify-between items-center" style={{ backgroundColor: 'color-mix(in srgb, var(--accent-hex) 10%, var(--app-surface))' }}>
+              <span className="font-semibold text-app">Notifications</span>
+              <button className="text-xs text-accent hover:underline font-medium" onClick={markAll}>
                 Mark all read
               </button>
             </div>
-            <div className="max-h-96 overflow-auto divide-y divide-slate-100">
+            <div className="max-h-96 overflow-auto divide-y" style={{ borderColor: 'var(--app-border-subtle)' }}>
               {items.length === 0 && (
-                <div className="p-6 text-sm text-slate-500 text-center">All caught up 🎉</div>
+                <div className="p-6 text-sm text-app-muted text-center">All caught up 🎉</div>
               )}
               {items.slice(0, 15).map(n => (
-                <div key={n.id} className={`p-3.5 text-sm ${n.read ? 'bg-white' : 'bg-brand-50/50'}`}>
+                <div
+                  key={n.id}
+                  className="p-3.5 text-sm"
+                  style={{
+                    backgroundColor: n.read
+                      ? 'var(--app-surface)'
+                      : 'color-mix(in srgb, var(--accent-hex) 8%, var(--app-surface))',
+                  }}
+                >
                   <div className="flex justify-between gap-2">
                     <Link
                       to={n.link || '/'}
                       onClick={() => { markRead(n.id); setOpen(false) }}
-                      className="font-medium text-slate-900 hover:text-brand-600 line-clamp-2"
+                      className="font-medium text-app hover:text-accent line-clamp-2"
                     >
                       {n.title}
                     </Link>
@@ -53,14 +64,14 @@ export default function NotificationBell() {
                       ✕
                     </button>
                   </div>
-                  {n.body && <p className="text-slate-500 mt-1 line-clamp-2">{n.body}</p>}
+                  {n.body && <p className="text-app-muted mt-1 line-clamp-2">{n.body}</p>}
                 </div>
               ))}
             </div>
             <Link
               to="/notifications"
               onClick={() => setOpen(false)}
-              className="block p-3 text-center text-sm text-brand-600 font-medium border-t border-slate-100 hover:bg-slate-50"
+              className="block p-3 text-center text-sm text-accent font-medium border-t border-app hover:opacity-90"
             >
               View all notifications
             </Link>

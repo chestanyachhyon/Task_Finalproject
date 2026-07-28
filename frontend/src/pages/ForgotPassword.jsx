@@ -2,8 +2,12 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import api from '../api/client'
 import toast from 'react-hot-toast'
+import BrandLogo from '../components/BrandLogo'
+import ThemeToggle from '../components/ThemeToggle'
+import { useTheme } from '../context/ThemeContext'
 
 export default function ForgotPassword() {
+  const { isDark } = useTheme()
   const [email, setEmail] = useState('')
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState('')
@@ -30,10 +34,20 @@ export default function ForgotPassword() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-brand-500 to-brand-700 p-4">
-      <div className="bg-white rounded-xl shadow-2xl p-8 w-full max-w-md">
-        <h1 className="text-2xl font-bold text-center mb-1">Forgot password</h1>
-        <p className="text-center text-slate-500 mb-6">
+    <div className="auth-shell flex flex-col items-center justify-center p-4 gap-6 relative">
+      <div className="absolute top-4 right-4">
+        <ThemeToggle />
+      </div>
+      <BrandLogo
+        to="/"
+        color={isDark ? 'white' : 'accent'}
+        size={48}
+        withText
+        textClassName={isDark ? 'text-white text-xl' : 'text-slate-900 text-xl'}
+      />
+      <div className="auth-panel rounded-2xl shadow-2xl p-8 w-full max-w-md">
+        <h1 className="text-2xl font-bold text-center mb-1 text-app">Forgot password</h1>
+        <p className="text-center text-app-muted mb-6">
           Enter the email you use to sign in. We will send a temporary password.
         </p>
 
@@ -44,8 +58,8 @@ export default function ForgotPassword() {
               data-testid="forgot-password-message"
               className={`text-sm rounded-lg px-3 py-2 border ${
                 emailSent
-                  ? 'text-green-800 bg-green-50 border-green-200'
-                  : 'text-red-700 bg-red-50 border-red-200'
+                  ? 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30'
+                  : 'text-red-400 bg-red-500/10 border-red-500/30'
               }`}
             >
               {message}
@@ -69,8 +83,8 @@ export default function ForgotPassword() {
           </button>
         </form>
 
-        <p className="mt-6 text-center text-sm text-slate-600">
-          <Link to="/login" className="text-brand-600 font-medium hover:underline">
+        <p className="mt-6 text-center text-sm text-app-muted">
+          <Link to="/login" className="text-accent font-medium hover:underline">
             ← Back to sign in
           </Link>
         </p>

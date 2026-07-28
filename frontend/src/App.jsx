@@ -20,12 +20,14 @@ import Checkout from './pages/Checkout'
 import PaymentSuccess from './pages/PaymentSuccess'
 import PaymentFailure from './pages/PaymentFailure'
 import Layout from './components/Layout'
+import BrandLogo from './components/BrandLogo'
 
 function LoadingScreen() {
   return (
     <div className="loading-screen">
+      <BrandLogo color="auto" size={48} withText textClassName="text-app text-lg" />
       <div className="loading-spinner" />
-      <p className="text-slate-500 text-sm font-medium">Loading TaskHub Pro…</p>
+      <p className="text-app-muted text-sm font-medium">Loading…</p>
     </div>
   )
 }
@@ -79,7 +81,8 @@ export default function App() {
         <Route path="/dashboard" element={<OrganizationAccountOnly><Dashboard /></OrganizationAccountOnly>} />
         <Route path="/projects" element={<OrganizationAccountOnly><Projects /></OrganizationAccountOnly>} />
         <Route path="/projects/:id" element={<OrganizationAccountOnly><ProjectDetail /></OrganizationAccountOnly>} />
-        <Route path="/invites" element={<OrganizationAccountOnly><Invites /></OrganizationAccountOnly>} />
+        {/* Personal users need Invites to accept project invites, then unlock team features */}
+        <Route path="/invites" element={<Invites />} />
         <Route path="/personal" element={<PersonalPinGate />} />
         <Route path="/calendar" element={<Calendar />} />
         <Route path="/notifications" element={<Notifications />} />

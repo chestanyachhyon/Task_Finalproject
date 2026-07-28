@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom'
 import { useEffect, useState } from 'react'
 import { useAuth } from '../context/AuthContext'
+import { useTheme } from '../context/ThemeContext'
+import { applyAppTheme } from '../utils/themeColors'
 import api from '../api/client'
 import toast from 'react-hot-toast'
 import SectionNav from '../components/SectionNav'
@@ -67,6 +69,7 @@ const SECTIONS = [
 
 export default function Profile() {
   const { user, logout, updateUser } = useAuth()
+  const { prefs, updatePreferences } = useTheme()
   const [active, setActive] = useState('profile')
   const [profileName, setProfileName] = useState(user?.name || '')
   const [profileAvatar, setProfileAvatar] = useState(user?.avatarUrl || '')
@@ -80,6 +83,41 @@ export default function Profile() {
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [passwordBusy, setPasswordBusy] = useState(false)
+
+  const [customTheme, setCustomTheme] = useState('LIGHT')
+  const [customLayout, setCustomLayout] = useState('COMFORTABLE')
+  const [customWidgets, setCustomWidgets] = useState([])
+  const [customColors, setCustomColors] = useState({})
+  const [customAccent, setCustomAccent] = useState('#6366f1')
+  const [customBusy, setCustomBusy] = useState(false)
+
+  const WIDGET_OPTIONS = [
+    { id: 'tasks', label: 'Tasks' },
+    { id: 'habits', label: 'Habits' },
+    { id: 'mood', label: 'Mood' },
+    { id: 'analytics', label: 'Analytics' },
+    { id: 'streak', label: 'Streak' },
+    { id: 'gamification', label: 'Gamification' },
+  ]
+
+  const COLOR_CATEGORIES = ['WORK', 'HOBBY', 'HEALTH', 'LEARNING', 'OTHER']
+
+  useEffect(() => {
+    if (prefs) {
+      setCustomTheme(prefs.theme || 'DARK')
+      setCustomLayout(prefs.dashboardLayout || 'COMFORTABLE')
+      setCustomWidgets(prefs.widgets || [])
+      setCustomColors(prefs.taskColors || {})
+      setCustomAccent(prefs.taskColors?.ACCENT || prefs.taskColors?.WORK || '#6366f1')
+    }
+  }, [prefs])
+
+  function previewTheme(patch) {
+    applyAppTheme({
+      theme: patch.theme ?? customTheme,
+      taskColors: { ...customColors, ACCENT: patch.accent ?? customAccent, ...patch.taskColors },
+    })
+  }
 
   useEffect(() => {
     api.get('/users/me/personal-pin/status')
@@ -159,11 +197,11 @@ export default function Profile() {
   return (
     <div className="max-w-5xl page-shell">
       <div>
-        <h1 className="text-3xl font-bold text-slate-900">Settings</h1>
-        <p className="text-slate-500 mt-1">Manage your account &amp; preferences</p>
+        <h1 className="text-3xl font-bold text-app">Settings</h1>
+        <p className="text-app-muted mt-1">Manage your account &amp; preferences</p>
       </div>
 
-      <div className="flex flex-col lg:flex-row gap-6 items-start">
+      <div className="flex flex-col lg:flex-row gap-4 sm:gap-6 items-stretch lg:items-start w-full">
         <SectionNav sections={SECTIONS} active={active} onSelect={setActive} />
 
         <div className="flex-1 min-w-0 w-full">
@@ -342,17 +380,122 @@ export default function Profile() {
           )}
 
           {active === 'appearance' && (
-            <div className="card space-y-4">
-              <h2 className="text-lg font-semibold">Appearance</h2>
-              <p className="text-sm text-slate-600">
-                Theme and display preferences. The app currently uses a light theme across workspaces.
-              </p>
-              <div className="flex items-center justify-between p-3 rounded-lg border border-slate-200 bg-slate-50">
+            <div className="space-y-4">
+              <div className="card space-y-5">
+                <h2 className="text-lg font-semibold">Customization</h2>
+
                 <div>
-                  <div className="text-sm font-medium">Theme</div>
-                  <div className="text-xs text-slate-500">Light mode (default)</div>
+                  <label className="label">App accent color</label>
+                  <p className="text-xs text-app-muted mb-2">Changes buttons, links, nav highlights &amp; charts across the whole app</p>
+                  <div className="flex items-center gap-3">
+                    <input
+                      type="color"
+                      value={customAccent}
+                      onChange={e => {
+                        const accent = e.target.value
+                        setCustomAccent(accent)
+                        previewTheme({ accent })
+                      }}
+                      className="w-12 h-12 rounded-lg cursor-pointer border-0"
+                    />
+                    <span className="text-sm font-mono text-app-muted">{customAccent}</span>
+                  </div>
                 </div>
-                <span className="badge bg-slate-200 text-slate-600">Active</span>
+
+                <div>
+                  <label className="label">Theme</label>
+                  <div className="grid grid-cols-3 gap-2">
+                    {['LIGHT', 'DARK', 'SYSTEM'].map(t => (
+                      <button
+                        key={t}
+                        type="button"
+                        onClick={() => {
+                          setCustomTheme(t)
+                          previewTheme({ theme: t })
+                        }}
+                        className={customTheme === t ? 'btn-primary' : 'btn-secondary'}
+                      >
+                        {t.charAt(0) + t.slice(1).toLowerCase()}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="label">Dashboard layout</label>
+                  <select
+                    className="input"
+                    value={customLayout}
+                    onChange={e => setCustomLayout(e.target.value)}
+                  >
+                    <option value="COMPACT">Compact</option>
+                    <option value="COMFORTABLE">Comfortable</option>
+                    <option value="SPACIOUS">Spacious</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="label">Widgets</label>
+                  <div className="flex flex-wrap gap-2">
+                    {WIDGET_OPTIONS.map(w => (
+                      <button
+                        key={w.id}
+                        type="button"
+                        onClick={() => setCustomWidgets(prev =>
+                          prev.includes(w.id) ? prev.filter(x => x !== w.id) : [...prev, w.id]
+                        )}
+                        className={`badge px-3 py-1.5 cursor-pointer ${
+                          customWidgets.includes(w.id) ? 'text-white' : 'text-app-muted'
+                        }`}
+                        style={customWidgets.includes(w.id)
+                          ? { backgroundColor: 'var(--accent-hex)' }
+                          : { backgroundColor: 'var(--app-hover)' }}
+                      >
+                        {w.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div>
+                  <label className="label">Task colors</label>
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    {COLOR_CATEGORIES.map(cat => (
+                      <div key={cat} className="flex items-center gap-2">
+                        <span className="text-sm w-20">{cat}</span>
+                        <input
+                          type="color"
+                          value={customColors[cat] || '#64748b'}
+                          onChange={e => setCustomColors(c => ({ ...c, [cat]: e.target.value }))}
+                          className="w-10 h-10 rounded cursor-pointer border-0"
+                        />
+                        <span className="text-xs text-app-faint font-mono">{customColors[cat]}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  disabled={customBusy}
+                  className="btn-primary"
+                  onClick={async () => {
+                    setCustomBusy(true)
+                    try {
+                      await updatePreferences({
+                        theme: customTheme,
+                        dashboardLayout: customLayout,
+                        widgets: customWidgets,
+                        taskColors: { ...customColors, ACCENT: customAccent },
+                      })
+                      toast.success('Customization saved')
+                    } catch {
+                      toast.error('Failed to save')
+                    } finally { setCustomBusy(false) }
+                  }}
+                >
+                  {customBusy ? 'Saving…' : 'Save customization'}
+                </button>
               </div>
             </div>
           )}

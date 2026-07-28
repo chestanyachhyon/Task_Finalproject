@@ -111,6 +111,7 @@ export default function PersonalPinGate() {
             <div>
               <label className="label">{showChangePin ? 'New PIN' : 'Choose PIN'}</label>
               <input type="password" inputMode="numeric" maxLength={6}
+                     data-testid="pin-input"
                      className="input text-center tracking-widest" placeholder="••••"
                      value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, ''))}
                      required minLength={4} />
@@ -118,11 +119,12 @@ export default function PersonalPinGate() {
             <div>
               <label className="label">Confirm PIN</label>
               <input type="password" inputMode="numeric" maxLength={6}
+                     data-testid="pin-confirm-input"
                      className="input text-center tracking-widest" placeholder="••••"
                      value={confirmPin} onChange={e => setConfirmPin(e.target.value.replace(/\D/g, ''))}
                      required minLength={4} />
             </div>
-            <button type="submit" disabled={busy} className="btn-primary w-full">
+            <button type="submit" disabled={busy} data-testid="set-pin-submit" className="btn-primary w-full">
               {busy ? '…' : showChangePin ? 'Update PIN & unlock' : 'Set PIN & continue'}
             </button>
             {showChangePin && (
@@ -137,11 +139,12 @@ export default function PersonalPinGate() {
             <div>
               <label className="label">PIN</label>
               <input type="password" inputMode="numeric" maxLength={6}
+                     data-testid="unlock-pin-input"
                      className="input text-center tracking-widest text-lg" placeholder="••••"
                      value={pin} onChange={e => setPin(e.target.value.replace(/\D/g, ''))}
                      required minLength={4} autoFocus />
             </div>
-            <button type="submit" disabled={busy} className="btn-primary w-full">
+            <button type="submit" disabled={busy} data-testid="unlock-pin-submit" className="btn-primary w-full">
               {busy ? '…' : 'Unlock'}
             </button>
             <button type="button" className="btn-secondary w-full text-sm"

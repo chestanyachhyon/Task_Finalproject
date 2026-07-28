@@ -81,10 +81,12 @@ const ICONS = {
 }
 
 function SideNavLink({ to, icon, children, badge, onNavigate }) {
+  const testId = `nav-${to.replace(/^\//, '').replace(/\//g, '-') || 'home'}`
   return (
     <NavLink
       to={to}
       onClick={onNavigate}
+      data-testid={testId}
       className={({ isActive }) =>
         isActive ? 'nav-link-active' : 'nav-link-inactive'
       }
@@ -187,6 +189,7 @@ function SidebarContent({ user, personal, organization, pendingInvites, logout, 
       <div className="p-3 border-t app-sidebar-divider">
         <button
           type="button"
+          data-testid="sign-out"
           onClick={() => { onNavigate?.(); logout() }}
           className="w-full nav-link-inactive justify-center text-red-400 hover:text-red-300"
         >

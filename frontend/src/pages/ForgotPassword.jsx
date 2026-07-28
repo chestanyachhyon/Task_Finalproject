@@ -78,7 +78,7 @@ export default function ForgotPassword() {
               autoFocus
             />
           </div>
-          <button type="submit" disabled={busy} className="btn-primary w-full">
+          <button type="submit" disabled={busy} data-testid="forgot-password-submit" className="btn-primary w-full">
             {busy ? 'Sending…' : 'Send temporary password'}
           </button>
         </form>

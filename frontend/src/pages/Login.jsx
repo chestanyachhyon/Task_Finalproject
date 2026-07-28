@@ -165,12 +165,12 @@ export default function Login() {
         <div className="flex items-center gap-2">
           <ThemeToggle />
           {mode !== 'login' && mode !== 'pay' && (
-            <button type="button" onClick={() => setMode('login')} className="btn-primary px-4 sm:px-6 text-sm">
+            <button type="button" data-testid="switch-to-sign-in" onClick={() => setMode('login')} className="btn-primary px-4 sm:px-6 text-sm">
               Log In
             </button>
           )}
           {mode === 'login' && (
-            <button type="button" onClick={() => setMode('register')} className="btn-primary px-4 sm:px-6 text-sm">
+            <button type="button" data-testid="switch-to-sign-up" onClick={() => setMode('register')} className="btn-primary px-4 sm:px-6 text-sm">
               Sign Up
             </button>
           )}
@@ -257,7 +257,14 @@ export default function Login() {
                                 d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
                             </svg>
                           </FieldIcon>
-                          <input className="input pl-10" value={name} onChange={e => setName(e.target.value)} required />
+                          <input
+                            name="name"
+                            data-testid="register-name"
+                            className="input pl-10"
+                            value={name}
+                            onChange={e => setName(e.target.value)}
+                            required
+                          />
                         </div>
                       </div>
 
@@ -266,6 +273,7 @@ export default function Login() {
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                           <button
                             type="button"
+                            data-testid="account-type-personal"
                             onClick={() => setAccountType('personal')}
                             className={`text-left p-4 rounded-xl border-2 transition ${
                               accountType === 'personal'
@@ -292,6 +300,7 @@ export default function Login() {
                           </button>
                           <button
                             type="button"
+                            data-testid="account-type-organization"
                             onClick={() => setAccountType('organization')}
                             className={`text-left p-4 rounded-xl border-2 transition ${
                               accountType === 'organization'
@@ -330,6 +339,8 @@ export default function Login() {
                               </svg>
                             </FieldIcon>
                             <input
+                              name="organizationCode"
+                              data-testid="organization-code"
                               className="input pl-10 uppercase tracking-wide"
                               value={orgCode}
                               onChange={e => setOrgCode(e.target.value.toUpperCase())}
@@ -405,6 +416,7 @@ export default function Login() {
                     <label className="flex items-start gap-2 text-sm text-app-muted cursor-pointer">
                       <input
                         type="checkbox"
+                        data-testid="agree-terms"
                         checked={agreeTerms}
                         onChange={e => setAgreeTerms(e.target.checked)}
                         className="mt-1 rounded border-app text-accent focus:ring-brand-500"

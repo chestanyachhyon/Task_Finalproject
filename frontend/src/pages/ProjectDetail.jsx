@@ -109,7 +109,7 @@ export default function ProjectDetail() {
           <h1 className="text-2xl font-bold">{project.name}</h1>
           {project.description && <p className="text-slate-600">{project.description}</p>}
         </div>
-        <button className="btn-primary shrink-0" onClick={() => setCreating(true)}>+ New Task</button>
+        <button className="btn-primary shrink-0" data-testid="new-task-button" onClick={() => setCreating(true)}>+ New Task</button>
       </div>
 
       {canManageTeam && (
@@ -183,9 +183,10 @@ export default function ProjectDetail() {
             <div className="flex-1 min-w-[220px]">
               <label className="label">Invite by email</label>
               <input type="email" className="input" placeholder="teammate@example.com"
+                     data-testid="invite-email-input"
                      value={memberEmail} onChange={e => setMemberEmail(e.target.value)} required />
             </div>
-            <button type="submit" disabled={inviting} className="btn-primary">
+            <button type="submit" disabled={inviting} data-testid="send-invite-button" className="btn-primary">
               {inviting ? '…' : 'Send invite'}
             </button>
           </form>

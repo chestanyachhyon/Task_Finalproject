@@ -122,6 +122,7 @@ export default function Landing() {
             <ThemeToggle />
             <Link
               to="/login?mode=register"
+              data-testid="get-started"
               className="text-xs sm:text-sm font-semibold px-3 sm:px-4 py-2 rounded-xl bg-gradient-to-r from-brand-500 to-violet-600 text-white hover:opacity-90 transition shadow-glow whitespace-nowrap"
             >
               Get started

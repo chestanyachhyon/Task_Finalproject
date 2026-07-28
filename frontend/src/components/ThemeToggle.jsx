@@ -7,6 +7,7 @@ export default function ThemeToggle({ className = '' }) {
   return (
     <button
       type="button"
+      data-testid="theme-toggle"
       onClick={toggleTheme}
       className={`inline-flex items-center justify-center w-9 h-9 rounded-xl border transition ${className}`}
       style={{

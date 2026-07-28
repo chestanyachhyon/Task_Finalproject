@@ -14,6 +14,11 @@ node_modules/
 *.local
 backend/application-local.yml
 
+# Cypress
+cypress/screenshots/
+cypress/videos/
+cypress/downloads/
+
 # IDE
 .idea/
 .vscode/

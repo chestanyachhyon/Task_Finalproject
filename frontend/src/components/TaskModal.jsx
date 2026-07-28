@@ -63,7 +63,7 @@ export default function TaskModal({ task, projectId, onClose, onSaved }) {
         <form onSubmit={save} className="p-5 space-y-3">
           <div>
             <label className="label">Title</label>
-            <input className="input" value={form.title}
+            <input className="input" data-testid="task-title-input" value={form.title}
                    onChange={e => set('title', e.target.value)} required />
           </div>
           <div>
@@ -104,7 +104,7 @@ export default function TaskModal({ task, projectId, onClose, onSaved }) {
             {!isNew && <button type="button" onClick={del} className="btn-danger">Delete</button>}
             <div className="flex-1" />
             <button type="button" onClick={onClose} className="btn-secondary mr-2">Cancel</button>
-            <button type="submit" className="btn-primary">{isNew ? 'Create' : 'Save'}</button>
+            <button type="submit" className="btn-primary" data-testid="save-task-button">{isNew ? 'Create' : 'Save'}</button>
           </div>
         </form>
 

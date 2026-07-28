@@ -39,7 +39,7 @@ export default function Projects() {
         title="Projects"
         subtitle="Manage team workspaces and Kanban boards"
         action={
-          <button className="btn-primary" onClick={() => setShowCreate(true)}>+ New Project</button>
+          <button className="btn-primary" data-testid="new-project-button" onClick={() => setShowCreate(true)}>+ New Project</button>
         }
       />
 
@@ -87,7 +87,7 @@ export default function Projects() {
               <button type="button" className="btn-secondary" onClick={() => setShowCreate(false)}>
                 Cancel
               </button>
-              <button type="submit" form="create-project-form" className="btn-primary">Create</button>
+              <button type="submit" form="create-project-form" data-testid="create-project-submit" className="btn-primary">Create</button>
             </>
           }
         >
@@ -95,6 +95,7 @@ export default function Projects() {
             <div>
               <label className="label">Key (e.g. SHOP)</label>
               <input
+                data-testid="project-key-input"
                 className="input font-mono uppercase"
                 value={form.key}
                 onChange={e => setForm({ ...form, key: e.target.value.toUpperCase() })}
@@ -106,6 +107,7 @@ export default function Projects() {
             <div>
               <label className="label">Name</label>
               <input
+                data-testid="project-name-input"
                 className="input"
                 value={form.name}
                 onChange={e => setForm({ ...form, name: e.target.value })}

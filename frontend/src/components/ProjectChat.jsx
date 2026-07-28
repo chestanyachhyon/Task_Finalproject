@@ -104,12 +104,13 @@ export default function ProjectChat({ projectId }) {
       <form onSubmit={send} className="p-3 border-t border-slate-200 flex gap-2 bg-slate-50">
         <input
           className="input flex-1"
+          data-testid="chat-input"
           placeholder="Message the team…"
           value={text}
           onChange={e => setText(e.target.value)}
           maxLength={4000}
         />
-        <button type="submit" disabled={sending || !text.trim()} className="btn-primary shrink-0">
+        <button type="submit" disabled={sending || !text.trim()} data-testid="chat-send" className="btn-primary shrink-0">
           {sending ? '…' : 'Send'}
         </button>
       </form>
